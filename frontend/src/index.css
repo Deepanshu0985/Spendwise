@@ -2666,3 +2666,87 @@ tbody tr:last-child td {
     padding-bottom: calc(10px + env(safe-area-inset-bottom));
   }
 }
+
+/* ---------- A change the assistant prepared ---------- */
+
+.proposal-card {
+  margin-top: 8px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--card);
+  padding: 12px 14px;
+  font-size: 13px;
+}
+
+.proposal-title {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.proposal-what {
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.proposal-scope {
+  margin-top: 2px;
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
+.proposal-rows {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.proposal-rows li {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--border-soft);
+}
+
+.proposal-row-main {
+  overflow-wrap: anywhere;
+}
+
+.proposal-row-meta,
+.proposal-more,
+.proposal-note {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
+.proposal-more {
+  background: none !important;
+  padding-left: 0 !important;
+}
+
+.proposal-note {
+  margin-top: 8px;
+}
+
+.proposal-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.proposal-done {
+  margin-top: 8px;
+  font-weight: 600;
+  color: var(--positive);
+}
+
+.proposal-actions .proposal-done {
+  margin-top: 0;
+}

@@ -59,4 +59,17 @@ public final class BulkRequests {
 
     public record LedgerUndoRequest(@NotNull @Size(max = BulkCategorizationService.MAX_ROWS) List<@Valid TransactionSnapshotDto> rows) {
     }
+
+    /** The undo snapshot of a staged-row change, as sent to the screen (and sent back unchanged to undo it). */
+    public static StagedUndoRequest fromStaged(BulkCategorizationService.StagedUndo undo) {
+        PayeeRuleService.RuleChange rules = undo.rules();
+        return new StagedUndoRequest(
+                undo.rows().stream().map(r -> new RowSnapshotDto(r.id(), r.merchantId(), r.categoryId(), r.reviewStatus(), r.aiSuggested(), r.aiReason())).toList(),
+                new RuleChangeDto(
+                        rules.createdRuleIds(), rules.previousRules().stream().map(p -> new RuleSnapshotDto(p.id(), p.merchantId(), p.categoryId())).toList()));
+    }
+
+    public static LedgerUndoRequest fromLedger(List<BulkCategorizationService.TransactionSnapshot> snapshots) {
+        return new LedgerUndoRequest(snapshots.stream().map(s -> new TransactionSnapshotDto(s.id(), s.merchantId(), s.categoryId())).toList());
+    }
 }

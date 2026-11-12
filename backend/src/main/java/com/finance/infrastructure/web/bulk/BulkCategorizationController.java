@@ -46,7 +46,7 @@ public class BulkCategorizationController {
                 CurrentUserGuard.require(tenantContext), id,
                 new BulkCategorizationService.StagedChange(request.rowIds(), request.categoryId(), request.merchantId(), request.rememberPayee()));
         return ApiResponse.of(new StagedBulkResponse(
-                result.rows().stream().map(StatementTransactionResponse::from).toList(), result.changedCount(), undoDto(result.undo())));
+                result.rows().stream().map(StatementTransactionResponse::from).toList(), result.changedCount(), BulkRequests.fromStaged(result.undo())));
     }
 
     @PostMapping("/api/v1/statements/{id}/transactions/bulk-restore")
@@ -63,7 +63,7 @@ public class BulkCategorizationController {
         return ApiResponse.of(new LedgerBulkResponse(
                 result.changed().stream().map(t -> TransactionResponse.from(t, List.of())).toList(),
                 result.skippedWithSplits(),
-                new LedgerUndoRequest(result.undo().stream().map(s -> new BulkRequests.TransactionSnapshotDto(s.id(), s.merchantId(), s.categoryId())).toList())));
+                BulkRequests.fromLedger(result.undo())));
     }
 
     @PostMapping("/api/v1/transactions/bulk-restore")
@@ -72,13 +72,5 @@ public class BulkCategorizationController {
                         CurrentUserGuard.require(tenantContext),
                         request.rows().stream().map(r -> new BulkCategorizationService.TransactionSnapshot(r.id(), r.merchantId(), r.categoryId())).toList())
                 .stream().map(t -> TransactionResponse.from(t, List.of())).toList());
-    }
-
-    private static StagedUndoRequest undoDto(BulkCategorizationService.StagedUndo undo) {
-        PayeeRuleService.RuleChange rules = undo.rules();
-        return new StagedUndoRequest(
-                undo.rows().stream().map(r -> new BulkRequests.RowSnapshotDto(r.id(), r.merchantId(), r.categoryId(), r.reviewStatus(), r.aiSuggested(), r.aiReason())).toList(),
-                new BulkRequests.RuleChangeDto(
-                        rules.createdRuleIds(), rules.previousRules().stream().map(p -> new BulkRequests.RuleSnapshotDto(p.id(), p.merchantId(), p.categoryId())).toList()));
     }
 }

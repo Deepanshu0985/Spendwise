@@ -3,15 +3,18 @@ import type { FormEvent } from 'react'
 import { useLocation } from 'react-router-dom'
 import { ApiRequestError } from '../api/client'
 import { assistantApi } from '../api/assistant'
-import type { AiStatus, AssistantSource, AssistantTurn } from '../api/types'
+import type { AiStatus, AssistantSource, AssistantTurn, ChatProposal } from '../api/types'
 import { formatCurrency, formatDate } from '../lib/format'
 import { CloseIcon, SendIcon } from './icons'
 import { TypingDots } from './ui/Skeletons'
+import { ProposalCard } from './ProposalCard'
+import { useOpenStatement } from '../lib/assistantContext'
 
 interface Message extends AssistantTurn {
   basedOn?: { name: string; context: string }[]
   sources?: AssistantSource[]
   fallback?: boolean
+  proposal?: ChatProposal | null
 }
 
 /** Shows **bold** as bold and everything else as plain text. Never builds HTML from the text, so nothing in it can act as markup. */
@@ -30,9 +33,9 @@ const DEFAULT_SUGGESTIONS = [
 // What is most likely worth asking on the page you are looking at.
 const SUGGESTIONS_BY_PAGE: Record<string, string[]> = {
   '/': DEFAULT_SUGGESTIONS,
-  '/transactions': ['What were my five biggest expenses this month?', 'How much did I spend on food last month?', 'Find my payments to Uber this year'],
+  '/transactions': ['What were my five biggest expenses this month?', 'Find my payments to Uber this year', 'Put all my Uber rides in Travel'],
   '/accounts': ['How much did I spend this month?', 'How much did I save last month?'],
-  '/statements': ['How much did I spend last month?', 'What are my top merchants over the last 3 months?'],
+  '/statements': ['Put the uncategorised rows of this statement in the right category', 'How much did I spend last month?', 'What are my top merchants over the last 3 months?'],
   '/recurring': ['Which recurring payments am I paying for?', 'How much do my recurring payments cost each month?'],
   '/budgets': ['How am I doing on my budgets?', 'Which budget is closest to its limit?'],
   '/goals': ['How close am I to my goals?', 'How much should I set aside each month for my goals?'],
@@ -61,6 +64,7 @@ export function AssistantPanel({ open, onClose }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const panelRef = useRef<HTMLElement>(null)
+  const openStatementId = useOpenStatement()
 
   // Looked up the first time the panel is opened, not on every page load.
   useEffect(() => {
@@ -122,8 +126,11 @@ export function AssistantPanel({ open, onClose }: Props) {
     setMessages(next)
     setSending(true)
     try {
-      const reply = await assistantApi.chat(next.slice(-MAX_TURNS_SENT).map(({ role, content }) => ({ role, content })))
-      setMessages([...next, { role: 'assistant', content: reply.answer, basedOn: reply.toolsUsed, sources: reply.sources, fallback: reply.fallback }])
+      const reply = await assistantApi.chat(next.slice(-MAX_TURNS_SENT).map(({ role, content }) => ({ role, content })), openStatementId)
+      setMessages([
+        ...next,
+        { role: 'assistant', content: reply.answer, basedOn: reply.toolsUsed, sources: reply.sources, fallback: reply.fallback, proposal: reply.proposal },
+      ])
       setStatus((current) => (current ? { ...current, remainingMessagesToday: reply.remainingMessagesToday } : current))
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : 'Something went wrong. Please try again.')
@@ -187,6 +194,7 @@ export function AssistantPanel({ open, onClose }: Props) {
             {message.role === 'assistant' && message.basedOn && message.basedOn.length > 0 && (
               <div className="assistant-note">Based on: {message.basedOn.map((t) => t.context).join(' · ')}</div>
             )}
+            {message.proposal && <ProposalCard key={message.proposal.id} proposal={message.proposal} />}
             {message.sources && message.sources.length > 0 && (
               <details className="assistant-sources">
                 <summary>Transactions looked at ({message.sources.length})</summary>
