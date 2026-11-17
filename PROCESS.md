@@ -402,56 +402,17 @@ Built in slices, each committed on its own. Checklist (from `development-roadmap
 - [ ] The category list in the bar is one flat alphabetical list
 
 ## Phase 16b — Assistant Proposals
-Not started. The assistant proposes (preview card of exact rows and change), the person's Apply click writes via the 16a operation; the assistant itself stays read-only (D-24).
-
-## Phone layout (after Phase 16a)
 
 **Done:**
-- [x] Below 900px wide the sidebar becomes a drawer opened from a menu button in a top bar (closes on choosing a page, on tapping outside, and on Escape); above it nothing changed
-- [x] Tables keep their columns and scroll sideways inside their card, with dates and amounts kept on one line; page header buttons wrap instead of running off the edge
-- [x] The assistant opens full screen, dialogs fit the screen, the bulk bar and undo notice sit above the assistant button, summary cards and account cards go to one column on small phones
-- [x] Fixed on the way: dashboard cards could be stretched past the screen by the wide tables inside them
-- [x] Checked in a browser at 375px on the dashboard, transactions, statement review, the add dialog, the assistant and every sidebar page (no element beyond the screen), and again at desktop width
+- [x] Ask in the assistant panel ("put my Uber rides in Travel", "everything under 100 is Food", on the statement review screen "these rows") and it answers with a card listing the exact rows and the category; **nothing is changed until you press Apply**, which is your own request, not something the assistant can do
+- [x] One new assistant tool, `propose_category_change`, that only prepares: it resolves the filters to concrete rows from your own records, freezes them as a proposal (`assistant_proposals`, V25, row-level security, 15 minutes, applied once) and returns the card; there is no tool that applies, confirms or cancels
+- [x] Apply runs the same operation as manual bulk edit (all rows must still be yours and eligible, or nothing changes) and offers Undo on the card; Cancel is there too; an expired or already-used card says so; a newer proposal replaces an older waiting one
+- [x] Limits on what it will prepare: at least one filter (no "change everything"), at most 200 rows, exact matches only (never a spelling guess), only an existing category or merchant, transactions divided across categories left out, one card per message; names that read like instructions are hidden from the model as before
+- [x] The assistant knows which statement is open for review (the screen tells it; the server checks it is yours and still awaiting review); approved changes redraw the Transactions list and the review screen
+- [x] 17 integration tests with a scripted model (card without change, apply once, undo, cancel, replacement, someone else's card, no apply tool, a hostile description, refusals, 200-row cap, splits, statement scope, deleting an account with a pending card) and 5 unit tests on expiry; full suite 242 unit + 174 integration green; the card checked in a browser (apply and undo)
+- [x] Caught by the full suite, not by the new tests: a first design passed the screen context through a default method on the tool interface, which silently ran every tool outside its transaction so every search returned nothing (row-level security hides everything without the tenant); now a separate interface, with the reason written on it
 
 **Left:**
-- [ ] Tables are scrolled sideways rather than rearranged as cards, which is usable but not as comfortable as a purpose-built phone list
-- [ ] Tested in a desktop browser at phone size, not on a physical phone
-
-## iPhone login fix: the site calls its own address
-
-**Why.** Login failed on phones ("Something went wrong") while working on a laptop. The site (vercel.app) called the backend on another domain (onrender.com); iPhone browsers, Safari and Chrome both (they share one engine), refuse that backend's cookies as "third-party", so the login's security check failed, and that refusal carried none of the headers a browser needs to read it, so it showed as the generic message.
-
-**Done (on `staging`, not yet verified on the live Vercel site):**
-- [x] The app always calls `/api/v1` on its own address; `frontend/vercel.json` forwards `/api` to the staging backend from the staging site and to the live backend from `spendwise-frontend-sand.vercel.app` (any other address gets nothing, so it can never reach live data by accident). The cookie is now first-party
-- [x] Rate limiting made safe behind that second proxy: the claimed client address (two trusted hops) keeps the strict limits, and the address that actually connected has a 10x outer limit, so someone calling the backend directly and forging the address still hits a wall (2 new integration tests)
-- [x] `GET /api/v1/health/client` says what address the server takes you to be, to check the proxy setting on the real host
-
-**To finish (needs you):**
-- [ ] `RATE_LIMIT_PROXY_HOPS=2` on **both** Render services (staging is set; production when this is merged, together with the code, never before), then on the phone and the laptop: open `<site>/api/v1/health/client` and check `seenAs` is that device's own address
-- [ ] Try login on the iPhone on the staging site; a statement upload of several MB (the limit of Vercel's forwarding is not documented); a cold start after the backend has slept
-- [ ] After merging: delete `VITE_API_BASE_URL` from the Vercel project (no longer used)
-
-## Assistant on a phone
-
-**Done:**
-- [x] The panel's height follows the part of the screen actually visible (the browser's own bars and the on-screen keyboard take some), so the question box is no longer hidden underneath them; it also keeps clear of the notch and home bar
-- [x] On a phone the question box is not focused on opening (that raised the keyboard and covered the suggestions), the page behind stops scrolling while the assistant is open, and the buttons and suggestion chips are bigger
-- [x] Every form field is at least 16px on phones; below that iPhones zoom the page in when a field is tapped and leave it zoomed (this affects all forms, not only the assistant)
-
-**Left:**
-- [ ] Checked at phone size in a desktop browser; the on-screen keyboard behaviour can only be confirmed on a real iPhone and Android phone
-
-## Bank of Baroda mobile-app statements (found with a real upload)
-
-**What happened.** A statement from the Bank of Baroda mobile app (bob World) was refused with "This PDF doesn't allow its text to be read". Opened with its password the file has perfectly readable text, but it carries a "no copying" permission flag, which the app treated as a lock. Once past that, the BOB reader did not recognise the layout either: this app produces a different document from the net-banking export the reader was built from.
-
-**Done:**
-- [x] A "no copying" permission flag no longer blocks a statement the person opens with their password: it is the bank's request to a viewer, not a lock, and the account holder is importing their own statement (test with a synthetic restricted PDF, red before the change)
-- [x] New `BobWorldStatementParser` (bank key `BOB_WORLD`, shown as "Bank of Baroda (bob World app)") for the app's layout: transactions arrive as blocks (balance run together with the Sr.No, then both dates, the narration over one or more lines, then the debit and credit columns with a dash for the empty one), so direction is read from the statement itself and not inferred; its own cleaner reuses the BOB narration cleaning
-- [x] Verified on the real statement locally through the whole app: 22 transactions (17 expenses, 5 income) found, every running balance agrees with every amount and direction, nothing dropped; the temporary copy and database were deleted afterwards
-- [x] Tests: 9 parser tests on a synthetic sample (`BOB_WORLD.txt`, invented names and figures), the contract test over all banks, and an end-to-end test that uploads a synthetic password-protected, copy-restricted bob World PDF; full suite 237 unit + 157 integration green
-
-**Left:**
-- [ ] A scanned (picture-only) statement still cannot be read; Excel/CSV import and OCR remain open ideas
-- [ ] Other banks' mobile-app statements may differ from their net-banking ones in the same way
-
+- [ ] Not tried against the real Mistral model (the scripted model proves the wiring and the refusals, not how well the model chooses filters); worth a few real requests on staging with the AI key
+- [ ] Only categories and existing merchants can be set; no creating merchants, renaming or deleting from chat
+- [ ] The assistant cannot propose a change to several groups in one message

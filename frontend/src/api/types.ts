@@ -261,12 +261,45 @@ export interface AssistantSource {
   type: string
 }
 
+export interface ProposalRow {
+  date: string
+  description: string
+  amount: number
+  currency: string
+  currentCategory: string | null
+}
+
+/** A change the assistant PREPARED. Nothing has been changed; the person's own Apply click does it. */
+export interface ChatProposal {
+  id: string
+  scope: string
+  statementId: string | null
+  categoryName: string | null
+  merchantName: string | null
+  rememberPayee: boolean
+  rowCount: number
+  rows: ProposalRow[]
+  moreRows: number
+  skippedWithSplits: number
+  expiresAt: string
+}
+
+export interface ProposalApplyResult {
+  kind: 'LEDGER' | 'STATEMENT'
+  statementId: string | null
+  changedCount: number
+  skippedWithSplits: number
+  stagedUndo: StagedUndo | null
+  ledgerUndo: LedgerUndo | null
+}
+
 export interface AssistantReply {
   answer: string
   toolsUsed: { name: string; context: string }[]
   sources: AssistantSource[]
   fallback: boolean
   remainingMessagesToday: number
+  proposal: ChatProposal | null
 }
 
 export interface AiStatus {

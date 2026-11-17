@@ -19,6 +19,7 @@ import { TableSkeleton } from '../components/ui/Skeletons'
 import { BulkActionBar } from '../components/BulkActionBar'
 import { UndoNotice } from '../components/UndoNotice'
 import { useSelection } from '../lib/useSelection'
+import { useDataChanged } from '../lib/dataEvents'
 
 const NEW_MERCHANT = '__new__'
 const NONE = ''
@@ -113,6 +114,9 @@ export function TransactionsPage() {
       cancelled = true
     }
   }, [filters])
+
+  // An approved assistant change redraws the list (a new filters object refetches it).
+  useDataChanged(() => setFilters((current) => ({ ...current })))
 
   // Ticks follow the page and filters they were made on: a different page or filter starts a fresh selection.
   useEffect(() => {

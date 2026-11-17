@@ -98,6 +98,8 @@ public class RateLimitInterceptor implements HandlerInterceptor {
                 default -> {
                     if (path.startsWith(API + "/statements/") && path.endsWith("/suggest-categories")) {
                         enforceForUser("ai-write", aiWritesPerMinute, Duration.ofMinutes(1));
+                    } else if (path.startsWith(API + "/ai/proposals/")) {
+                        enforceForUser("proposal", aiWritesPerMinute * 3, Duration.ofMinutes(1));
                     }
                 }
             }

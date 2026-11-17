@@ -132,10 +132,11 @@ class AssistantChatIT {
         assertThat(reply.data().get("toolsUsed").get(0).get("name").asText()).isEqualTo("monthly_summary");
         assertThat(reply.data().get("toolsUsed").get(0).get("context").asText()).contains(monthStart);
         assertThat(reply.data().get("remainingMessagesToday").asInt()).isEqualTo(3);
-        // the model was offered exactly the ten allowlisted tools, none of which takes a user identifier
+        // the model was offered exactly the eleven allowlisted tools, none of which takes a user identifier; the eleventh only
+        // PREPARES a change for the person to approve (there is no tool that applies one)
         assertThat(fakeAi.lastTools).extracting(t -> t.name()).containsExactlyInAnyOrder(
                 "monthly_summary", "category_spending", "top_merchants", "spending_trend", "recurring_expenses", "budget_status", "goal_status",
-                "search_transactions", "aggregate", "compare_periods");
+                "search_transactions", "aggregate", "compare_periods", "propose_category_change");
         assertThat(fakeAi.lastTools.toString().toLowerCase()).doesNotContain("userid").doesNotContain("user_id");
     }
 

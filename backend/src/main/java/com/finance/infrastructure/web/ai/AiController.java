@@ -3,6 +3,7 @@ package com.finance.infrastructure.web.ai;
 import com.finance.application.ai.CategorySuggestionService;
 import com.finance.application.assistant.AssistantService;
 import com.finance.application.assistant.AssistantTurn;
+import com.finance.application.assistant.ToolContext;
 import com.finance.infrastructure.tenancy.TenantContext;
 import com.finance.infrastructure.web.common.ApiResponse;
 import com.finance.infrastructure.web.common.CurrentUserGuard;
@@ -38,6 +39,7 @@ public class AiController {
     public ApiResponse<ChatResponse> chat(@Valid @RequestBody ChatRequest request) {
         return ApiResponse.of(ChatResponse.from(assistantService.chat(
                 CurrentUserGuard.require(tenantContext),
-                request.messages().stream().map(turn -> new AssistantTurn(turn.role(), turn.content())).toList())));
+                request.messages().stream().map(turn -> new AssistantTurn(turn.role(), turn.content())).toList(),
+                new ToolContext(request.context() == null ? null : request.context().statementId()))));
     }
 }

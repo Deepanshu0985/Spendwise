@@ -56,6 +56,7 @@ public class UserDataRepositoryImpl implements UserDataRepository {
 
     /** Children before parents, so no foreign key is ever left dangling mid-way. */
     private static final List<String> ERASE_ORDER = List.of(
+            "assistant_proposals",
             "transaction_splits",
             "statement_transactions",
             "statements",

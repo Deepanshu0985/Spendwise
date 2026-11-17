@@ -16,6 +16,8 @@ import { BusyOverlay } from '../components/ui/BusyOverlay'
 import { BulkActionBar } from '../components/BulkActionBar'
 import { UndoNotice } from '../components/UndoNotice'
 import { useSelection } from '../lib/useSelection'
+import { setOpenStatement } from '../lib/assistantContext'
+import { useDataChanged } from '../lib/dataEvents'
 import type { BulkChoice, StagedUndo } from '../api/types'
 
 const STATUS_LABELS: Record<StatementStatus, string> = {
@@ -267,6 +269,15 @@ function StatementReview({ statementId, onBack }: { statementId: string; onBack:
     void reload()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statementId])
+
+  // While this statement is open, the assistant may be asked about "these rows"; and an approved assistant change redraws them.
+  useEffect(() => {
+    setOpenStatement(statementId)
+    return () => setOpenStatement(null)
+  }, [statementId])
+  useDataChanged(() => {
+    void reload()
+  })
 
   async function handleConfirm() {
     setActionError(null)
