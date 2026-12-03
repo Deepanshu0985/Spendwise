@@ -416,3 +416,21 @@ Built in slices, each committed on its own. Checklist (from `development-roadmap
 - [ ] Not tried against the real Mistral model (the scripted model proves the wiring and the refusals, not how well the model chooses filters); worth a few real requests on staging with the AI key
 - [ ] Only categories and existing merchants can be set; no creating merchants, renaming or deleting from chat
 - [ ] The assistant cannot propose a change to several groups in one message
+
+## Phase 17 — Balances
+
+**Done:**
+- [x] Adding or editing an account asks, optionally, for what it holds now (for a credit card: what you owe right now) and the date that is true for, plus a credit limit on cards; skipping is fine and it can be added later from the account's card
+- [x] The balance is entered once and then follows your confirmed transactions (`opening_balance` and `balance_as_of`, V26): nothing is stored per day, so correcting or deleting a transaction, or re-entering the balance, corrects every month at once; an account that was never given a balance says so instead of showing zero
+- [x] A new Balances tab with a month picker (back five years, never forward past this month): per currency, what is in your accounts, what is owed on cards (and how much of the limits that is), net position and spending; an account card each with the figure now or at month end, start to end of the month, spent, money in and out, a card's limit used and available credit, and six months of spending; a "where the spending came from" split; a short "worth a look" list (card over or near its limit, card spending up, balance falling fast, overdrawn, one account behind most of the spending, an account with no balance) worded on the screen from figures the server computes by fixed rules, no model
+- [x] Accounts show the same figures on their cards; the assistant has an `account_balances` tool over the same service, so all three agree
+- [x] "Spent" means what the dashboard means by it (expenses, fees and interest, less refunds); transfers, card payments, cash withdrawals and income move money and are not spending
+- [x] 10 unit tests on the arithmetic (every direction, the anchor day, going backwards, months either side of the anchor), 11 integration tests (balances follow transactions, card owed and limit used, card payment lowers the debt, a transfer moves both, deleted transactions and inactive accounts, another person's accounts never visible, validation of dates and limits, a month in the past, an account with no balance) and one assistant test; full suite 252 unit + 186 integration green; the new tab, the account form and the phone layout checked in a browser
+- [x] Caught while testing: a card payment dated a few days back could fall in the previous month and make a month-based test fail; the test now dates things today
+
+**Left:**
+- [ ] No payment due date or minimum due for cards, and no reminder before one
+- [ ] No low-balance threshold the person can set (only "overdrawn" and "fell by a fifth")
+- [ ] The wording of "worth a look" is fixed text, not written by the assistant
+- [ ] The balance is taken to already include every transaction dated on or before its date, so an "as of" date earlier than the day the figure was really true counts the transactions in between twice (the form defaults to today to avoid it)
+- [ ] Spending is not yet split by category on this tab (the Dashboard does that)

@@ -18,6 +18,9 @@ final class AccountMapper {
                 entity.getLast4(),
                 entity.getCurrency(),
                 entity.isActive(),
+                entity.getOpeningBalance(),
+                entity.getBalanceAsOf(),
+                entity.getCreditLimit(),
                 entity.getCreatedAt(),
                 entity.getUpdatedAt());
     }
@@ -31,7 +34,10 @@ final class AccountMapper {
                 account.getInstitutionName(),
                 account.getLast4(),
                 account.getCurrency(),
-                account.isActive());
+                account.isActive(),
+                account.getOpeningBalance(),
+                account.getBalanceAsOf(),
+                account.getCreditLimit());
     }
 
     /** Mutates an existing managed entity in place so Hibernate's dirty checking (and @UpdateTimestamp) fires correctly. */
@@ -40,6 +46,8 @@ final class AccountMapper {
         entity.setInstitutionName(account.getInstitutionName());
         entity.setLast4(account.getLast4());
         entity.setActive(account.isActive());
+        entity.setBalance(account.getOpeningBalance(), account.getBalanceAsOf());
+        entity.setCreditLimit(account.getCreditLimit());
         return entity;
     }
 }

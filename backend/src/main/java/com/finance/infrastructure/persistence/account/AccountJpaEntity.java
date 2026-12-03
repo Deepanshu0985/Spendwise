@@ -10,7 +10,9 @@ import jakarta.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
@@ -42,6 +44,15 @@ public class AccountJpaEntity {
     @Column(nullable = false)
     private boolean active;
 
+    @Column(name = "opening_balance")
+    private BigDecimal openingBalance;
+
+    @Column(name = "balance_as_of")
+    private LocalDate balanceAsOf;
+
+    @Column(name = "credit_limit")
+    private BigDecimal creditLimit;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -54,7 +65,9 @@ public class AccountJpaEntity {
         // JPA
     }
 
-    AccountJpaEntity(UUID id, UUID userId, String name, AccountType accountType, String institutionName, String last4, String currency, boolean active) {
+    AccountJpaEntity(
+            UUID id, UUID userId, String name, AccountType accountType, String institutionName, String last4, String currency, boolean active,
+            BigDecimal openingBalance, LocalDate balanceAsOf, BigDecimal creditLimit) {
         this.id = id;
         this.userId = userId;
         this.name = name;
@@ -63,6 +76,9 @@ public class AccountJpaEntity {
         this.last4 = last4;
         this.currency = currency;
         this.active = active;
+        this.openingBalance = openingBalance;
+        this.balanceAsOf = balanceAsOf;
+        this.creditLimit = creditLimit;
     }
 
     UUID getId() {
@@ -111,6 +127,27 @@ public class AccountJpaEntity {
 
     void setActive(boolean active) {
         this.active = active;
+    }
+
+    BigDecimal getOpeningBalance() {
+        return openingBalance;
+    }
+
+    LocalDate getBalanceAsOf() {
+        return balanceAsOf;
+    }
+
+    void setBalance(BigDecimal openingBalance, LocalDate balanceAsOf) {
+        this.openingBalance = openingBalance;
+        this.balanceAsOf = balanceAsOf;
+    }
+
+    BigDecimal getCreditLimit() {
+        return creditLimit;
+    }
+
+    void setCreditLimit(BigDecimal creditLimit) {
+        this.creditLimit = creditLimit;
     }
 
     Instant getCreatedAt() {

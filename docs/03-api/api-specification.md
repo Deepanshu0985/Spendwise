@@ -10,6 +10,42 @@ See `authentication-api.md`.
 ## Accounts
 `GET/POST /accounts`, `GET/PUT/DELETE /accounts/{id}`
 
+An account can carry a balance. On create and update, all of these are optional:
+
+| Field | Meaning |
+|---|---|
+| `currentBalance` | What the account holds on `balanceAsOf`; for a credit card, what is **owed**. Up to 13 digits and 2 decimals. |
+| `balanceAsOf` | The date `currentBalance` is true for. Defaults to today; a future date is refused; sending a date without a balance is refused. |
+| `creditLimit` | Credit cards only, above zero. Refused on any other account type. |
+| `removeCreditLimit` | Update only: `true` clears the limit. |
+
+Responses add `hasBalance`, `balanceAsOf`, `currentBalance` (today's figure: the entered balance moved by every confirmed transaction since), `creditLimit`, `availableCredit` and `utilizationPercent` (both null without a limit and a balance). `hasBalance: false` means no balance was ever entered, which is different from a balance of zero.
+
+## Balances
+`GET /balances?month=yyyy-MM` (default: the current month; later months and months more than five years back are refused)
+
+One month of every account's money, computed from the person's own balances and transactions:
+
+```json
+{
+  "month": "2026-11",
+  "accounts": [{
+    "id": "uuid", "name": "HDFC Salary", "accountType": "BANK", "currency": "INR",
+    "hasBalance": true, "balanceAsOf": "2026-10-24", "currentBalance": 153400.00,
+    "opening": 145000.00, "closing": 153400.00,
+    "moneyIn": 60000.00, "moneyOut": 51600.00, "spent": 51600.00, "cardPayments": 0.00,
+    "creditLimit": null, "availableCredit": null, "utilizationPercent": null,
+    "trend": [{ "month": "2026-06", "spent": 0.00, "closing": null }]
+  }],
+  "totals": [{ "currency": "INR", "inAccounts": 153400.00, "cardOwed": 116500.00, "netPosition": 36900.00,
+               "totalLimit": 100000.00, "utilizationPercent": 117, "spent": 135100.00, "accountsWithoutBalance": 1 }],
+  "highlights": [{ "kind": "CARD_OVER_LIMIT", "severity": "ALERT", "accountId": "uuid", "accountName": "ICICI Amazon Pay",
+                   "currency": "INR", "amount": 116500.00, "other": 100000.00, "percent": 117 }]
+}
+```
+
+Amounts are in each account's own currency and totals are per currency; nothing is added across currencies. `trend` is the six months ending at `month`. A highlight is data (`kind`, `severity` of `ALERT`, `WARN` or `NOTE`, and the figures); the screen words it. Kinds: `CARD_OVER_LIMIT`, `CARD_NEAR_LIMIT`, `CARD_SPEND_UP`, `BALANCE_DOWN`, `OVERDRAWN`, `SPEND_CONCENTRATION`, `NO_BALANCE`.
+
 ## Transactions
 `GET/POST /transactions`, `GET/PUT/DELETE /transactions/{id}`
 

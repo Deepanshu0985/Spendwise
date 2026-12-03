@@ -212,6 +212,18 @@ Estimates assume the decisions in `open-decisions.md` are used as scoped: three 
 
 **Exit gate:** with a scripted hostile model and hostile descriptions, nothing changes without an Apply, and Apply changes exactly what the card showed.
 
+## Phase 17 — Balances
+
+**Duration:** 1 week
+
+**Why.** Spendwise showed what was spent but not what is left. People want to enter what an account holds when they add it, then see per account, month by month, what remains, how much of a credit card's limit is used and where the spending came from.
+
+**Tasks:** an optional opening balance (with the date it is true for) when an account is added or edited, and a credit limit on cards; the balance kept current by the person's confirmed transactions, with no second ledger to drift; a Balances tab with a month picker (summary per currency, an account card each with start and end of month, money in and out, spent, six months of spending, limit used and available credit, a spending-by-account split) and a short list of things worth a look, worded on the screen from facts the server computes; the assistant can answer the same questions from the same figures.
+
+**Depends on:** Phase 16b (the assistant tool), Phase 5 (transfers and card payments, which decide what counts as "spent").
+
+**Exit gate:** the Accounts list, the Balances tab and the assistant give identical figures for the same account and month; an account without a balance is shown as such and never as zero.
+
 ## Remaining Open Decision
 
 D-03 (LLM provider and model) is the only item still blocking a phase — it gates Phase 11. Decide it before Phase 9 finishes so Phase 11 is not idle waiting on it.

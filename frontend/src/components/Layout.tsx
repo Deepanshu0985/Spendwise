@@ -3,12 +3,13 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { ReferenceDataProvider } from '../data/ReferenceDataContext'
 import { AssistantPanel } from './AssistantPanel'
-import { BankIcon, ChatIcon, FileTextIcon, GridIcon, ListIcon, LogoutIcon, MenuIcon, PiggyIcon, RepeatIcon, SettingsIcon, TargetIcon } from './icons'
+import { BankIcon, ChatIcon, FileTextIcon, GridIcon, ListIcon, LogoutIcon, MenuIcon, PiggyIcon, RepeatIcon, SettingsIcon, TargetIcon, WalletIcon } from './icons'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', Icon: GridIcon, end: true },
   { to: '/transactions', label: 'Transactions', Icon: ListIcon, end: false },
   { to: '/accounts', label: 'Accounts', Icon: BankIcon, end: false },
+  { to: '/balances', label: 'Balances', Icon: WalletIcon, end: false },
   { to: '/statements', label: 'Statements', Icon: FileTextIcon, end: false },
   { to: '/recurring', label: 'Recurring', Icon: RepeatIcon, end: false },
   { to: '/budgets', label: 'Budgets', Icon: TargetIcon, end: false },
