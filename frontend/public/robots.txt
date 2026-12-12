@@ -1,0 +1,18 @@
+# Spendwise: the public pages are for search engines; everything behind sign-in is private.
+User-agent: *
+Allow: /$
+Allow: /privacy
+Allow: /login
+Allow: /register
+Disallow: /dashboard
+Disallow: /transactions
+Disallow: /accounts
+Disallow: /balances
+Disallow: /statements
+Disallow: /recurring
+Disallow: /budgets
+Disallow: /goals
+Disallow: /settings
+Disallow: /api/
+
+Sitemap: https://spendwise-frontend-sand.vercel.app/sitemap.xml

@@ -26,7 +26,7 @@ export function RedirectIfAuthenticated({ children }: { children: ReactNode }) {
   }
 
   if (status === 'authenticated') {
-    return <Navigate to="/" replace />
+    return <Navigate to="/dashboard" replace />
   }
 
   return children

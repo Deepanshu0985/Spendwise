@@ -9,6 +9,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { BudgetsPage } from './pages/BudgetsPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { GoalsPage } from './pages/GoalsPage'
+import { LandingPage } from './pages/LandingPage'
 import { LoginPage } from './pages/LoginPage'
 import { RecurringPage } from './pages/RecurringPage'
 import { RegisterPage } from './pages/RegisterPage'
@@ -56,11 +57,12 @@ function App() {
           }
         />
 
+        <Route path="/" element={<LandingPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
 
         <Route element={<RequireAuth />}>
           <Route element={<Layout />}>
-            <Route index element={<DashboardPage />} />
+            <Route path="dashboard" element={<DashboardPage />} />
             <Route path="transactions" element={<TransactionsPage />} />
             <Route path="accounts" element={<AccountsPage />} />
             <Route path="balances" element={<BalancesPage />} />

@@ -6,7 +6,7 @@ import { AssistantPanel } from './AssistantPanel'
 import { BankIcon, ChatIcon, FileTextIcon, GridIcon, ListIcon, LogoutIcon, MenuIcon, PiggyIcon, RepeatIcon, SettingsIcon, TargetIcon, WalletIcon } from './icons'
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', Icon: GridIcon, end: true },
+  { to: '/dashboard', label: 'Dashboard', Icon: GridIcon, end: false },
   { to: '/transactions', label: 'Transactions', Icon: ListIcon, end: false },
   { to: '/accounts', label: 'Accounts', Icon: BankIcon, end: false },
   { to: '/balances', label: 'Balances', Icon: WalletIcon, end: false },

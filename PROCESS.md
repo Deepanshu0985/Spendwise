@@ -434,3 +434,19 @@ Built in slices, each committed on its own. Checklist (from `development-roadmap
 - [ ] The wording of "worth a look" is fixed text, not written by the assistant
 - [ ] The balance is taken to already include every transaction dated on or before its date, so an "as of" date earlier than the day the figure was really true counts the transactions in between twice (the form defaults to today to avoid it)
 - [ ] Spending is not yet split by category on this tab (the Dashboard does that)
+
+## Public landing page and search basics
+
+**Done:**
+- [x] `/` is now a public landing page (what Spendwise does, the six things it does, three steps, Create account and Log in); the dashboard moved to `/dashboard`, and signed-in visitors to `/` are sent there. The page draws at once for everyone, without waiting on the sign-in check, so a crawler or a cold server never sees a spinner instead of text
+- [x] The copy names only what is built today: the six statement formats (HDFC, SBI, Axis, Bank of Baroda, Ujjivan, Paytm), balances, budgets, goals, recurring payments, the assistant, export and delete. No claim of "all Indian banks", no pricing claim
+- [x] Title, description, canonical link, social preview tags and a `WebApplication` structured-data block in `index.html` (so a crawler that reads only the raw HTML sees them); each public page (home, login, register, privacy) sets its own title, description and canonical address when it opens
+- [x] `public/robots.txt` allows `/`, `/privacy`, `/login`, `/register` and blocks every signed-in page and `/api/`; `public/sitemap.xml` lists only the home page and the privacy policy; the canonical address is the production site, so the staging copy never competes with it
+- [x] Checked in a browser: the landing page on desktop and a 375px phone with no sideways scroll, `robots.txt` and `sitemap.xml` served as files, a signed-out visit to `/dashboard` going to the login page
+
+**Left:**
+- [ ] The production address is still a `vercel.app` one; Google will list it for the exact name "Spendwise" but a custom domain is what lets it rank for general searches (the canonical and sitemap addresses are in `index.html`, `robots.txt`, `sitemap.xml` and `lib/pageMeta.ts` and must change with it)
+- [ ] After deploying, register the production address in Google Search Console, submit the sitemap and request indexing (done by the owner, not by the app)
+- [ ] No preview image for shared links (the social card is text only)
+- [ ] The page text is drawn by the browser, which Google runs, but it is slower to index than server-written HTML; pre-rendering the landing page is the next step if it is slow to appear
+

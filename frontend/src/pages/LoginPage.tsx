@@ -6,8 +6,10 @@ import { useAuth } from '../auth/AuthContext'
 import { Button } from '../components/ui/Button'
 import { GoogleSignIn } from '../components/auth/GoogleSignIn'
 import { Field } from '../components/ui/Field'
+import { usePageMeta } from '../lib/pageMeta'
 
 export function LoginPage() {
+  usePageMeta('Log in - Spendwise', 'Log in to Spendwise to see your spending, balances, budgets and goals.', '/login')
   const { login, loginWithGoogle } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -23,7 +25,7 @@ export function LoginPage() {
     try {
       await login({ email, password })
       const from = (location.state as { from?: { pathname: string } } | null)?.from
-      navigate(from?.pathname ?? '/', { replace: true })
+      navigate(from?.pathname ?? '/dashboard', { replace: true })
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : 'Something went wrong. Please try again.')
     } finally {
@@ -36,7 +38,7 @@ export function LoginPage() {
     try {
       await loginWithGoogle(credential)
       const from = (location.state as { from?: { pathname: string } } | null)?.from
-      navigate(from?.pathname ?? '/', { replace: true })
+      navigate(from?.pathname ?? '/dashboard', { replace: true })
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : 'Something went wrong. Please try again.')
     }
