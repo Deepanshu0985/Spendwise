@@ -32,7 +32,8 @@ const DEFAULT_SUGGESTIONS = [
 
 // What is most likely worth asking on the page you are looking at.
 const SUGGESTIONS_BY_PAGE: Record<string, string[]> = {
-  '/': DEFAULT_SUGGESTIONS,
+  '/dashboard': DEFAULT_SUGGESTIONS,
+  '/balances': ['How much do I owe on my cards?', 'Which account did I spend the most from this month?', 'How much is left in my bank account?'],
   '/transactions': ['What were my five biggest expenses this month?', 'Find my payments to Uber this year', 'Put all my Uber rides in Travel'],
   '/accounts': ['How much did I spend this month?', 'How much did I save last month?'],
   '/statements': ['Put the uncategorised rows of this statement in the right category', 'How much did I spend last month?', 'What are my top merchants over the last 3 months?'],

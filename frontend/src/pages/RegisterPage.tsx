@@ -6,8 +6,10 @@ import { useAuth } from '../auth/AuthContext'
 import { Button } from '../components/ui/Button'
 import { GoogleSignIn } from '../components/auth/GoogleSignIn'
 import { Field } from '../components/ui/Field'
+import { usePageMeta } from '../lib/pageMeta'
 
 export function RegisterPage() {
+  usePageMeta('Create an account - Spendwise', 'Create a Spendwise account to import your bank statements and track spending, balances, budgets and goals.', '/register')
   const { register, loginWithGoogle } = useAuth()
   const navigate = useNavigate()
   const [fullName, setFullName] = useState('')
@@ -29,7 +31,7 @@ export function RegisterPage() {
     setSubmitting(true)
     try {
       await register({ email, password, fullName })
-      navigate('/', { replace: true })
+      navigate('/dashboard', { replace: true })
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : 'Something went wrong. Please try again.')
     } finally {
@@ -41,7 +43,7 @@ export function RegisterPage() {
     setError(null)
     try {
       await loginWithGoogle(credential)
-      navigate('/', { replace: true })
+      navigate('/dashboard', { replace: true })
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : 'Something went wrong. Please try again.')
     }

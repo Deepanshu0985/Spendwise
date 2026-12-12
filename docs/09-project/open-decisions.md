@@ -35,6 +35,12 @@ Four items gated the start of work: **D-05** (Phase 0 cannot deploy without it),
 
 **D-06** is worth deciding early for a different reason: retained PDFs are simultaneously the largest storage cost and the largest breach liability. Deleting the file after successful import and keeping only the parsed rows is the cheap, defensible answer, and it makes D-07 substantially simpler.
 
+## Balances
+
+| ID | Question | Needed by | Status |
+|---|---|---|---|
+| D-25 | How an account's balance is held | Phase 17 | Decided and built: the person enters one balance and its date; every later figure is derived from their confirmed transactions, never stored (see DECISIONS.md, "Phase 17") |
+
 ## Process
 
 When a decision is made, record it as an ADR in `02-architecture/architecture-decisions.md`, change the status here to `Decided` with the ADR reference, and update any document the decision touches in the same commit.

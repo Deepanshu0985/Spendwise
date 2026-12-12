@@ -95,6 +95,10 @@ class AssistantChatIT {
     }
 
     /** The JSON of the most recent tool message in the conversation, or null if the last message is not a tool result. */
+    private static String money(JsonNode number) {
+        return new java.math.BigDecimal(number.asText()).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString();
+    }
+
     private static JsonNode lastToolData(List<ChatMessage> messages) {
         ChatMessage last = messages.get(messages.size() - 1);
         if (!"tool".equals(last.role())) {
@@ -132,11 +136,11 @@ class AssistantChatIT {
         assertThat(reply.data().get("toolsUsed").get(0).get("name").asText()).isEqualTo("monthly_summary");
         assertThat(reply.data().get("toolsUsed").get(0).get("context").asText()).contains(monthStart);
         assertThat(reply.data().get("remainingMessagesToday").asInt()).isEqualTo(3);
-        // the model was offered exactly the eleven allowlisted tools, none of which takes a user identifier; the eleventh only
+        // the model was offered exactly the twelve allowlisted tools, none of which takes a user identifier; the eleventh only
         // PREPARES a change for the person to approve (there is no tool that applies one)
         assertThat(fakeAi.lastTools).extracting(t -> t.name()).containsExactlyInAnyOrder(
                 "monthly_summary", "category_spending", "top_merchants", "spending_trend", "recurring_expenses", "budget_status", "goal_status",
-                "search_transactions", "aggregate", "compare_periods", "propose_category_change");
+                "search_transactions", "aggregate", "compare_periods", "propose_category_change", "account_balances");
         assertThat(fakeAi.lastTools.toString().toLowerCase()).doesNotContain("userid").doesNotContain("user_id");
     }
 
@@ -380,5 +384,43 @@ class AssistantChatIT {
         anonymous.primeCsrfToken();
 
         assertThat(ask(anonymous, "hello").status()).isEqualTo(401);
+    }
+
+    @Test
+    void theAssistantCanReportAnAccountsBalanceAndACardsDuesFromTheSameFiguresAsTheBalancesTab() {
+        String bank = client.post("/accounts", Map.of(
+                "name", "Salary account", "accountType", "BANK", "currency", "INR", "currentBalance", 10000, "balanceAsOf", today.minusDays(3).toString()))
+                .data().get("id").asText();
+        String card = client.post("/accounts", Map.of(
+                "name", "Travel card", "accountType", "CREDIT_CARD", "currency", "INR", "currentBalance", 4000, "balanceAsOf", today.minusDays(3).toString(),
+                "creditLimit", 50000)).data().get("id").asText();
+        expense(client, bank, 500, "lunch");
+        expense(client, card, 1200, "flight");
+
+        fakeAi.chatResponder = messages -> {
+            JsonNode data = lastToolData(messages);
+            if (data == null) {
+                return calling("account_balances", "{}");
+            }
+            JsonNode accounts = data.get("accounts");
+            JsonNode salary = null;
+            JsonNode travel = null;
+            for (JsonNode account : accounts) {
+                if (account.get("name").asText().equals("Salary account")) {
+                    salary = account;
+                } else if (account.get("name").asText().equals("Travel card")) {
+                    travel = account;
+                }
+            }
+            return text("Your Salary account holds ₹" + money(salary.get("balanceToday")) + " and you owe ₹"
+                    + money(travel.get("owedToday")) + " on the Travel card, which has a limit of ₹" + money(travel.get("creditLimit")) + ".");
+        };
+
+        ApiResult reply = ask(client, "How much is in my salary account and what do I owe on my card?");
+
+        assertThat(reply.status()).isEqualTo(200);
+        assertThat(reply.data().get("fallback").asBoolean()).as(reply.data().get("answer").asText()).isFalse();
+        assertThat(reply.data().get("answer").asText()).contains("9500.00").contains("5200.00").contains("50000.00");
+        assertThat(reply.data().get("toolsUsed").get(0).get("name").asText()).isEqualTo("account_balances");
     }
 }

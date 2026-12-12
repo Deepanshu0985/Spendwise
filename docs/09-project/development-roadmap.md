@@ -71,6 +71,9 @@ Select several rows (statement review and Transactions), set a category or merch
 ## Phase 16b — Assistant Proposals
 Natural-language bulk edits in the assistant panel ("put the car wash and the grocery store in Personal Care"). The assistant never writes: it returns a preview card of the exact rows and the change, and the person's Apply click runs the same Phase 16a operation. See D-24.
 
+## Phase 17 — Balances
+Enter an account's balance (and a card's credit limit) when adding it; a Balances tab shows, month by month, what is left in each account, what is owed on cards and how much of the limit is used, where the spending came from, and a few things worth a look. The assistant answers the same questions. See D-25.
+
 ## Ordering Rationale
 
 - Deployment moved to Phase 0 so that deploying is routine before it carries real data. A first deploy at the end of the project is a large, avoidable risk.

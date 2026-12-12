@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom'
+import { usePageMeta } from '../lib/pageMeta'
 import { PRIVACY_CONTACT_EMAIL, PRIVACY_LAST_UPDATED } from '../lib/legal'
 
 /** Public: readable without an account, linked from the sign-in pages and from Settings. */
 export function PrivacyPage() {
+  usePageMeta('Privacy policy - Spendwise', 'What Spendwise holds about you, why, who sees it and how to export or delete it.', '/privacy')
   return (
     <div className="legal-shell">
       <article className="legal-page">

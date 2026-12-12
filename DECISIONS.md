@@ -811,3 +811,18 @@ Implementation-level decisions made while building, with the reasoning behind ea
 
 **Not decided here.** Whether the assistant should one day create merchants or categories, or change amounts and dates: it should not, until there is a card that can show those changes as clearly as a category one.
 
+## Phase 17: a balance is entered once and derived afterwards (D-25)
+
+**Decision.** The person gives an account one balance and the date it is true for (`opening_balance`, `balance_as_of`). Every other balance - today's, a month's start and end, a card's limit used - is computed from that anchor plus the signed effect of the account's confirmed transactions, in code (`AccountBalanceCalculator`), going backwards in time with the same flows reversed. Nothing is stored per day and there is no second ledger.
+
+**Why not store a running balance.** A stored figure drifts the moment a transaction is edited, deleted, re-categorised into a different type or imported late, and then there are two numbers that disagree on the same screen. A derived figure cannot disagree with the transactions it comes from, a correction to the anchor corrects every month, and the arithmetic is a pure function with a unit test for each direction. The cost is a grouped query per request (one row per account, day and type in the window), which is small at personal scale.
+
+**Cards.** For a credit card the figure is the amount **owed**, not a negative balance: spending on it raises the debt, a payment into it lowers it, and "available credit" is the limit less what is owed. This is what people read on a card statement. A limit may only be set on a card, and must be above zero.
+
+**What counts.** Only confirmed transactions that are not unresolved (`UNKNOWN`) move a balance. A transaction dated on or before the anchor date is taken to be inside the entered figure already; each one after it moves it. "Spent" is what the dashboard calls spending (expenses, fees and interest charged, less refunds); transfers, card payments, cash withdrawals and income move money and are not spending, so a salary or a card bill never inflates it.
+
+**No balance is not zero.** An account that was never given a balance has none: the API says `hasBalance: false`, the screen offers to set it, and it is left out of totals with a note saying how many were. Showing zero would be a number the person never gave.
+
+**Highlights are rules, not a model.** The "worth a look" items come from fixed thresholds over the month's figures (card at 80% or over 100% of its limit, card spending up 25% on last month, a balance down 20%, below zero, one account behind 60% of spending, and nothing under 500 in the account's own currency is reported as a change). The server sends facts (`kind`, `severity`, amounts, percent) and the screen words them, so each line can be checked against the numbers beside it and nothing the person reads there was invented. The assistant's `account_balances` tool reads the same service, so the tab, the account cards and the assistant cannot give different answers.
+
+**Not decided here.** A payment due date and minimum due for cards; a person-set low-balance alert; whether a month's categories belong on this tab. Each wants its own small design.

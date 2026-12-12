@@ -21,6 +21,13 @@ export interface Account {
   last4: string | null
   currency: string
   active: boolean
+  /** False until the person enters a balance. For a credit card the balance is the amount OWED. */
+  hasBalance: boolean
+  balanceAsOf: string | null
+  currentBalance: number | null
+  creditLimit: number | null
+  availableCredit: number | null
+  utilizationPercent: number | null
 }
 
 export type CategoryType = 'EXPENSE' | 'INCOME'
@@ -393,3 +400,71 @@ export interface BulkChoice {
   rememberPayee: boolean
 }
 
+
+// ---------- Balances ----------
+
+export interface BalanceMonthPoint {
+  month: string
+  spent: number
+  closing: number | null
+}
+
+export interface BalanceAccountView {
+  id: string
+  name: string
+  accountType: AccountType
+  institutionName: string | null
+  last4: string | null
+  currency: string
+  hasBalance: boolean
+  balanceAsOf: string | null
+  currentBalance: number | null
+  opening: number | null
+  closing: number | null
+  moneyIn: number
+  moneyOut: number
+  spent: number
+  cardPayments: number
+  creditLimit: number | null
+  availableCredit: number | null
+  utilizationPercent: number | null
+  trend: BalanceMonthPoint[]
+}
+
+export interface BalanceCurrencyTotals {
+  currency: string
+  inAccounts: number
+  cardOwed: number
+  netPosition: number
+  totalLimit: number | null
+  utilizationPercent: number | null
+  spent: number
+  accountsWithoutBalance: number
+}
+
+export type BalanceHighlightKind =
+  | 'CARD_OVER_LIMIT'
+  | 'CARD_NEAR_LIMIT'
+  | 'CARD_SPEND_UP'
+  | 'BALANCE_DOWN'
+  | 'OVERDRAWN'
+  | 'SPEND_CONCENTRATION'
+  | 'NO_BALANCE'
+
+export interface BalanceHighlight {
+  kind: BalanceHighlightKind
+  severity: 'ALERT' | 'WARN' | 'NOTE'
+  accountId: string
+  accountName: string
+  currency: string
+  amount: number | null
+  other: number | null
+  percent: number | null
+}
+
+export interface BalanceOverview {
+  month: string
+  accounts: BalanceAccountView[]
+  totals: BalanceCurrencyTotals[]
+  highlights: BalanceHighlight[]
+}
