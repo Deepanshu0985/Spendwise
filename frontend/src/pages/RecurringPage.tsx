@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useCachedQuery } from '../lib/useCachedQuery'
 import type { FormEvent } from 'react'
 import { ApiRequestError } from '../api/client'
 import { recurringApi } from '../api/recurring'
@@ -20,27 +21,15 @@ const FREQUENCY_LABELS: Record<RecurrenceFrequency, string> = {
 const linkButton = { background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--accent)', fontSize: 13 } as const
 
 export function RecurringPage() {
-  const [items, setItems] = useState<RecurringExpense[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  // Detect on open: it is cheap, and picks up anything confirmed since the last visit. The last result shows at once meanwhile.
+  const query = useCachedQuery<RecurringExpense[]>('recurring', () => recurringApi.detect(), 'Something went wrong. Please try again.')
+  const items = query.data ?? []
+  const setItems = (update: (current: RecurringExpense[]) => RecurringExpense[]) => query.setData((current) => update(current ?? []))
+  const loading = query.loading
+  const [actionError, setError] = useState<string | null>(null)
+  const error = actionError ?? query.error
+  const load = query.reload
   const [editing, setEditing] = useState<RecurringExpense | null>(null)
-
-  async function load() {
-    setLoading(true)
-    setError(null)
-    try {
-      // Detect on open: it is cheap, and picks up anything confirmed since the last visit.
-      setItems(await recurringApi.detect())
-    } catch (err) {
-      setError(err instanceof ApiRequestError ? err.message : 'Something went wrong. Please try again.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    void load()
-  }, [])
 
   async function handleConfirm(item: RecurringExpense) {
     setError(null)

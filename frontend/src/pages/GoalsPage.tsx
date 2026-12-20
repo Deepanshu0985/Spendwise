@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useCachedQuery } from '../lib/useCachedQuery'
 import type { FormEvent } from 'react'
 import { ApiRequestError } from '../api/client'
 import { goalsApi } from '../api/goals'
@@ -23,25 +24,16 @@ function toRequest(goal: Goal, patch: Partial<SaveGoalRequest>): SaveGoalRequest
 }
 
 export function GoalsPage() {
-  const [goals, setGoals] = useState<Goal[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  // Shown from the last visit at once and refreshed behind it (lib/queryCache.ts).
+  const query = useCachedQuery<Goal[]>('goals', () => goalsApi.list(), 'Something went wrong. Please try again.')
+  const goals = query.data ?? []
+  const setGoals = (update: (current: Goal[]) => Goal[]) => query.setData((current) => update(current ?? []))
+  const loading = query.loading && query.data === undefined
+  const [actionError, setError] = useState<string | null>(null)
+  const error = actionError ?? query.error
+  const load = query.reload
   const [editing, setEditing] = useState<Goal | 'new' | null>(null)
   const [adding, setAdding] = useState<Goal | null>(null)
-
-  async function load() {
-    try {
-      setGoals(await goalsApi.list())
-    } catch (err) {
-      setError(err instanceof ApiRequestError ? err.message : 'Something went wrong. Please try again.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    void load()
-  }, [])
 
   async function handleDelete(goal: Goal) {
     if (!window.confirm(`Delete the goal "${goal.name}"?`)) return

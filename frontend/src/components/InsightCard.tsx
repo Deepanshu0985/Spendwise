@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ApiRequestError } from '../api/client'
 import { insightsApi } from '../api/insights'
 import type { MonthlyInsight } from '../api/types'
 import { InsightDashboard } from './insight/InsightDashboard'
+import { useCachedQuery } from '../lib/useCachedQuery'
 import { Button } from './ui/Button'
 
 interface Props {
@@ -15,39 +16,23 @@ interface Props {
  * opening the dashboard never calls the AI. The figures were computed by the application and any wording was checked before it was stored.
  */
 export function InsightCard({ month }: Props) {
-  const [insight, setInsight] = useState<MonthlyInsight | null>(null)
-  const [loading, setLoading] = useState(false)
+  // A month's insight (or the fact that there is none) shows from the last visit at once and is checked again behind it.
+  const query = useCachedQuery<MonthlyInsight | null>(
+    `insight:${month ?? 'none'}`,
+    () => (month ? insightsApi.get(month) : Promise.resolve(null)),
+    'The card is optional: failing to look should not disturb the dashboard',
+  )
+  const insight = query.ready ? (query.data ?? null) : null
+  const loading = query.loading && !query.ready
   const [working, setWorking] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    setInsight(null)
-    setError(null)
-    if (!month) return
-    setLoading(true)
-    insightsApi
-      .get(month)
-      .then((found) => {
-        if (!cancelled) setInsight(found)
-      })
-      .catch(() => {
-        // the card is optional: failing to look should not disturb the dashboard
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [month])
 
   async function write() {
     if (!month) return
     setError(null)
     setWorking(true)
     try {
-      setInsight(await insightsApi.generate(month))
+      query.setData(await insightsApi.generate(month))
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : 'Something went wrong. Please try again.')
     } finally {

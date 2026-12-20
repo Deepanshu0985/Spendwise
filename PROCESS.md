@@ -464,3 +464,21 @@ Built in slices, each committed on its own. Checklist (from `development-roadmap
 - [ ] The pages are drawn by the browser, so Google reads them after running the app; pre-rendering them is the step if they are slow to appear
 - [ ] No page yet for a credit card statement, because there is no importer for one
 
+## Page-load speed
+
+**Found:** two separate causes. (1) Every page fetched its data in an effect and threw it away when you left, so going back to a page showed an empty skeleton and reloaded everything. (2) The free Render backend sleeps after a quiet spell; on 2026-12-20 a cold start took 164 seconds (a 502 after 120 s, then 64 s more), while a warm call to the cheapest endpoint takes about 0.4 s. The GitHub uptime workflow meant to keep it awake only actually runs every few hours (GitHub throttles scheduled runs), so it does not.
+
+**Done:**
+- [x] A small in-memory page cache (`lib/queryCache.ts`) and one hook (`lib/useCachedQuery.ts`): a page shows what it showed last time at once and refreshes behind it; data loaded in the last 30 s with nothing changed since is not fetched again. Used by Dashboard, Transactions (one entry per filter and page), Balances (per month), Statements list, Budgets, Goals, Recurring and the dashboard insight card
+- [x] Every call that changes data (any non-GET except the read-only POSTs for the assistant chat, monthly insight and recurring detection) marks the whole cache stale, so the next visit refetches; a request that was already in flight when a change happened is also treated as stale
+- [x] The cache is emptied whenever the signed-in person changes or signs out, so one person never sees another's data on the same tab
+- [x] The signed-in pages are loaded only when first opened (main script 436 kB to 333 kB, 126 kB to 103 kB compressed) and fetched quietly in the background once the app shell is up; the built files in `/assets` are cached for a year (`vercel.json`), they were being revalidated on every load
+- [x] Any page opened by anyone sends the cheapest possible request to the backend (`lib/warmBackend.ts`) so a sleeping backend starts waking before they reach Log in
+- [x] Checked against a stub API with a 1.5 s delay: a first visit waits, a revisit appears in about 12 ms with no request, a change or 30 s makes the next visit show the old data at once and refresh it, signing out empties the cache, and all nine signed-in pages open without errors
+
+**Left:**
+- [ ] The cold start itself is not fixed by any of this: it needs the backend to stay awake (a paid Render instance, or an outside pinger that really runs every 5 minutes) and, with more CPU, would also start faster
+- [ ] Render's free plan gives a shared 750 instance-hours a month across the free services in the workspace; keeping production awake around the clock uses about 744, so staging cannot also stay awake
+- [ ] The assistant panel, Accounts page (reads the shared reference data) and the statement review screen are not cached
+- [ ] Pages still fetch on the server side as before: the dashboard makes five calls at once, which on the free instance's small CPU is slow when warm too; measuring real endpoint times on staging is the next step if it still feels slow
+

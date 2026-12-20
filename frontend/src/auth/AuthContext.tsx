@@ -4,6 +4,7 @@ import { authApi } from '../api/auth'
 import type { DeleteAccountRequest, LoginRequest, RegisterRequest } from '../api/auth'
 import type { UserProfile } from '../api/types'
 import { SplashScreen } from '../components/ui/BrandLoader'
+import { clearCache } from '../lib/queryCache'
 import type { SplashPhase } from '../components/ui/BrandLoader'
 
 type AuthStatus = 'checking' | 'authenticated' | 'anonymous'
@@ -37,6 +38,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('checking')
   const [splash, setSplash] = useState<Splash>({ phase: 'gone', title: '' })
   const hideTimer = useRef<number | undefined>(undefined)
+
+  // Cached page data belongs to one person: whenever the signed-in person changes, or nobody is signed in, forget all of it.
+  const userId = user?.id ?? null
+  useEffect(() => {
+    clearCache()
+  }, [userId])
 
   const withSplash = useCallback(async <T,>(title: string, detail: string, work: () => Promise<T>): Promise<T> => {
     window.clearTimeout(hideTimer.current)

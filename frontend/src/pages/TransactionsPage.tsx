@@ -19,7 +19,7 @@ import { TableSkeleton } from '../components/ui/Skeletons'
 import { BulkActionBar } from '../components/BulkActionBar'
 import { UndoNotice } from '../components/UndoNotice'
 import { useSelection } from '../lib/useSelection'
-import { useDataChanged } from '../lib/dataEvents'
+import { useCachedQuery } from '../lib/useCachedQuery'
 
 const NEW_MERCHANT = '__new__'
 const NONE = ''
@@ -60,10 +60,30 @@ function emptyForm(defaultAccountId: string): TxFormState {
 export function TransactionsPage() {
   const { accounts, categories, merchants, refreshMerchants } = useReferenceData()
   const [filters, setFilters] = useState<Filters>(() => ({ ...currentMonthRange(), accountId: NONE, categoryId: NONE, type: NONE, page: 0 }))
-  const [transactions, setTransactions] = useState<Transaction[]>([])
-  const [meta, setMeta] = useState<PageMeta | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [listError, setListError] = useState<string | null>(null)
+  // Each filter and page is one cached list: coming back to the page shows the last list at once and refreshes it behind
+  // (lib/queryCache.ts); a filter not seen before shows a skeleton while it loads.
+  const listKey = `transactions:${filters.from}:${filters.to}:${filters.accountId}:${filters.categoryId}:${filters.type}:${filters.page}`
+  const query = useCachedQuery<{ data: Transaction[]; meta: PageMeta }>(
+    listKey,
+    () =>
+      transactionsApi.list({
+        from: filters.from,
+        to: filters.to,
+        accountId: filters.accountId || undefined,
+        categoryId: filters.categoryId || undefined,
+        type: filters.type || undefined,
+        page: filters.page,
+        sort: 'transactionDate,desc',
+      }),
+    'Could not load transactions. Please try again.',
+  )
+  const transactions = query.data?.data ?? []
+  const meta = query.data?.meta ?? null
+  const loading = query.loading && !query.ready
+  const listError = query.error
+  /** An edit made on the page (a row changed in place) is kept in the cache too. */
+  const setTransactions = (update: (current: Transaction[]) => Transaction[]) =>
+    query.setData((current) => (current ? { ...current, data: update(current.data) } : current))
 
   const [modal, setModal] = useState<'create' | Transaction | null>(null)
   const [form, setForm] = useState<TxFormState>(() => emptyForm(accounts[0]?.id ?? NONE))
@@ -84,39 +104,6 @@ export function TransactionsPage() {
   const merchantById = useMemo(() => new Map(merchants.map((m) => [m.id, m])), [merchants])
   const accountById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts])
   const selectedAccount = accountById.get(form.accountId)
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setListError(null)
-    transactionsApi
-      .list({
-        from: filters.from,
-        to: filters.to,
-        accountId: filters.accountId || undefined,
-        categoryId: filters.categoryId || undefined,
-        type: filters.type || undefined,
-        page: filters.page,
-        sort: 'transactionDate,desc',
-      })
-      .then((result) => {
-        if (cancelled) return
-        setTransactions(result.data)
-        setMeta(result.meta)
-      })
-      .catch(() => {
-        if (!cancelled) setListError('Could not load transactions. Please try again.')
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [filters])
-
-  // An approved assistant change redraws the list (a new filters object refetches it).
-  useDataChanged(() => setFilters((current) => ({ ...current })))
 
   // Ticks follow the page and filters they were made on: a different page or filter starts a fresh selection.
   useEffect(() => {
@@ -215,18 +202,8 @@ export function TransactionsPage() {
     setModal(tx)
   }
 
-  async function reloadList() {
-    const result = await transactionsApi.list({
-      from: filters.from,
-      to: filters.to,
-      accountId: filters.accountId || undefined,
-      categoryId: filters.categoryId || undefined,
-      type: filters.type || undefined,
-      page: filters.page,
-      sort: 'transactionDate,desc',
-    })
-    setTransactions(result.data)
-    setMeta(result.meta)
+  function reloadList() {
+    query.reload()
   }
 
   async function handleSubmit(e: FormEvent) {

@@ -1,24 +1,28 @@
+import { lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext'
 import { RedirectIfAuthenticated, RequireAuth } from './auth/guards'
 import { Layout } from './components/Layout'
 import { TopProgressBar } from './components/ui/TopProgressBar'
-import { AccountsPage } from './pages/AccountsPage'
-import { BalancesPage } from './pages/BalancesPage'
 import { BankImportPage } from './pages/BankImportPage'
-import { DashboardPage } from './pages/DashboardPage'
-import { BudgetsPage } from './pages/BudgetsPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
-import { GoalsPage } from './pages/GoalsPage'
 import { LandingPage } from './pages/LandingPage'
 import { LoginPage } from './pages/LoginPage'
-import { RecurringPage } from './pages/RecurringPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { PrivacyPage } from './pages/PrivacyPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
-import { SettingsPage } from './pages/SettingsPage'
-import { StatementsPage } from './pages/StatementsPage'
-import { TransactionsPage } from './pages/TransactionsPage'
+
+// The signed-in pages are fetched only when first opened, so the landing, login and bank pages (what a new visitor and a search
+// engine see) do not download the dashboard, the statement reviewer and the rest.
+const AccountsPage = lazy(() => import('./pages/AccountsPage').then((m) => ({ default: m.AccountsPage })))
+const BalancesPage = lazy(() => import('./pages/BalancesPage').then((m) => ({ default: m.BalancesPage })))
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })))
+const BudgetsPage = lazy(() => import('./pages/BudgetsPage').then((m) => ({ default: m.BudgetsPage })))
+const GoalsPage = lazy(() => import('./pages/GoalsPage').then((m) => ({ default: m.GoalsPage })))
+const RecurringPage = lazy(() => import('./pages/RecurringPage').then((m) => ({ default: m.RecurringPage })))
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
+const StatementsPage = lazy(() => import('./pages/StatementsPage').then((m) => ({ default: m.StatementsPage })))
+const TransactionsPage = lazy(() => import('./pages/TransactionsPage').then((m) => ({ default: m.TransactionsPage })))
 
 function App() {
   return (

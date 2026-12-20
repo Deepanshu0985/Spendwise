@@ -58,6 +58,11 @@ function csrfHeaders(): Record<string, string> {
   return cachedCsrfToken ? { 'X-CSRF-Token': cachedCsrfToken } : {}
 }
 
+import { invalidateCache } from '../lib/queryCache'
+
+// POSTs that only read or compute, so they do not make cached page data stale.
+const READ_ONLY_POSTS = ['/ai/chat', '/ai/insights/monthly', '/recurring-expenses/detect']
+
 // How many calls to the server are in flight right now, so one thin progress bar at the top of the page can show that the app
 // is working on something (saving, deleting, loading) without every button having to draw its own indicator.
 let inFlight = 0
@@ -82,7 +87,10 @@ export function getInFlight(): number {
 }
 
 async function request<T>(path: string, init: RequestInit): Promise<ApiEnvelope<T>> {
-  return trackInFlight(() => doRequest<T>(path, init))
+  const result = await trackInFlight(() => doRequest<T>(path, init))
+  // Anything that changes the person's data makes every cached page stale, so the next visit to a page refetches it.
+  if (init.method && init.method !== 'GET' && !READ_ONLY_POSTS.some((p) => path.startsWith(p))) invalidateCache()
+  return result
 }
 
 async function doRequest<T>(path: string, init: RequestInit): Promise<ApiEnvelope<T>> {

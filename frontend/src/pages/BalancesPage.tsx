@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { balancesApi } from '../api/balances'
-import { ApiRequestError } from '../api/client'
 import type { BalanceAccountView, BalanceCurrencyTotals, BalanceHighlight, BalanceOverview } from '../api/types'
 import { ChevronIcon } from '../components/icons'
 import { Button } from '../components/ui/Button'
 import { CardListSkeleton, Skeleton } from '../components/ui/Skeletons'
-import { useDataChanged } from '../lib/dataEvents'
+import { useCachedQuery } from '../lib/useCachedQuery'
 import { formatCurrency, formatDate, formatMonthLabel } from '../lib/format'
 import { ACCOUNT_TYPE_LABELS } from '../lib/labels'
 
@@ -269,31 +268,16 @@ function Highlights({ items }: { items: BalanceHighlight[] }) {
 export function BalancesPage() {
   const thisMonth = monthKey(new Date())
   const [month, setMonth] = useState(thisMonth)
-  const [overview, setOverview] = useState<BalanceOverview | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  // Only the latest request may write to the screen: a slow earlier month must not overwrite the one now showing.
-  const latest = useRef(0)
-
-  const load = useCallback(async (target: string) => {
-    const ticket = ++latest.current
-    setLoading(true)
-    setError(null)
-    try {
-      const result = await balancesApi.overview(target === monthKey(new Date()) ? undefined : target)
-      if (ticket === latest.current) setOverview(result)
-    } catch (err) {
-      if (ticket === latest.current) setError(err instanceof ApiRequestError ? err.message : 'Something went wrong. Please try again.')
-    } finally {
-      if (ticket === latest.current) setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    void load(month)
-  }, [load, month])
-
-  useDataChanged(() => void load(month))
+  // The month's figures show from the last visit at once and refresh behind it (lib/queryCache.ts); a month visited before opens instantly.
+  const query = useCachedQuery<BalanceOverview>(
+    `balances:${month}`,
+    () => balancesApi.overview(month === monthKey(new Date()) ? undefined : month),
+    'Something went wrong. Please try again.',
+  )
+  const overview = query.data ?? null
+  const loading = query.loading
+  const error = query.error
+  const reload = query.reload
 
   const isCurrent = month === thisMonth
   const canGoBack = monthsBetween(month, thisMonth) < MAX_MONTHS_BACK
@@ -322,7 +306,7 @@ export function BalancesPage() {
       {error && (
         <div className="form-error-banner" role="alert" style={{ marginBottom: 16 }}>
           {error}{' '}
-          <Button variant="secondary" small onClick={() => void load(month)}>
+          <Button variant="secondary" small onClick={reload}>
             Try again
           </Button>
         </div>

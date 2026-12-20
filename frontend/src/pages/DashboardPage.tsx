@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { analyticsApi } from '../api/analytics'
 import { transactionsApi } from '../api/transactions'
 import type { CategoryBreakdownEntry, MerchantBreakdownEntry, Transaction, TrendPoint } from '../api/types'
@@ -19,6 +19,7 @@ import {
 } from '../lib/format'
 import { colorForKey, initial, isDebit } from '../lib/labels'
 import { Link } from 'react-router-dom'
+import { useCachedQuery } from '../lib/useCachedQuery'
 
 type Period = 'this-month' | 'last-month' | 'last-3-months'
 
@@ -40,35 +41,34 @@ interface DashboardData {
   excludedTransactionCount: number
 }
 
+interface DashboardView {
+  data: DashboardData
+  trend: TrendPoint[]
+  recent: Transaction[]
+}
+
 export function DashboardPage() {
   const { categories: allCategories } = useReferenceData()
   const [period, setPeriod] = useState<Period>('this-month')
-  const [data, setData] = useState<DashboardData | null>(null)
-  const [trend, setTrend] = useState<TrendPoint[]>([])
-  const [recent, setRecent] = useState<Transaction[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
   const range = useMemo(() => PERIODS.find((p) => p.key === period)!.range(), [period])
   const trendRange = useMemo(() => lastNMonthsRange(6), [])
 
   const categoryNameById = useMemo(() => new Map(allCategories.map((c) => [c.id, c.name])), [allCategories])
 
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-
-    Promise.all([
-      analyticsApi.monthly(range),
-      analyticsApi.categories(range),
-      analyticsApi.merchants(range),
-      analyticsApi.trends(trendRange),
-      transactionsApi.list({ from: range.from, to: range.to, size: 6, page: 0 }),
-    ])
-      .then(([monthly, categoryBreakdown, merchantBreakdown, trendSeries, transactions]) => {
-        if (cancelled) return
-        setData({
+  // The whole dashboard is one cached value per period, so coming back to it shows the last figures at once and refreshes them
+  // behind (lib/queryCache.ts) instead of redrawing the skeleton every visit.
+  const query = useCachedQuery<DashboardView>(
+    `dashboard:${range.from}:${range.to}:${trendRange.from}:${trendRange.to}`,
+    async () => {
+      const [monthly, categoryBreakdown, merchantBreakdown, trendSeries, transactions] = await Promise.all([
+        analyticsApi.monthly(range),
+        analyticsApi.categories(range),
+        analyticsApi.merchants(range),
+        analyticsApi.trends(trendRange),
+        transactionsApi.list({ from: range.from, to: range.to, size: 6, page: 0 }),
+      ])
+      return {
+        data: {
           currency: monthly.data.currency,
           expenses: monthly.data.expenses,
           income: monthly.data.income,
@@ -78,22 +78,18 @@ export function DashboardPage() {
           merchants: merchantBreakdown.data,
           excludedCurrencies: monthly.meta.excludedCurrencies,
           excludedTransactionCount: monthly.meta.excludedTransactionCount,
-        })
-        setTrend(trendSeries.data)
-        setRecent(transactions.data)
-      })
-      .catch(() => {
-        if (!cancelled) setError('Could not load your dashboard. Please try again.')
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [range.from, range.to, trendRange.from, trendRange.to])
+        },
+        trend: trendSeries.data,
+        recent: transactions.data,
+      }
+    },
+    'Could not load your dashboard. Please try again.',
+  )
+  const data = query.data?.data ?? null
+  const trend = query.data?.trend ?? []
+  const recent = query.data?.recent ?? []
+  const loading = query.loading
+  const error = query.error
 
   const maxCategoryAmount = Math.max(1, ...(data?.categories ?? []).map((c) => Math.abs(c.amount)))
   const maxTrendExpense = Math.max(1, ...trend.map((t) => t.expenses))

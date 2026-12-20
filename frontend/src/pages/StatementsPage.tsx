@@ -18,6 +18,7 @@ import { UndoNotice } from '../components/UndoNotice'
 import { useSelection } from '../lib/useSelection'
 import { setOpenStatement } from '../lib/assistantContext'
 import { useDataChanged } from '../lib/dataEvents'
+import { useCachedQuery } from '../lib/useCachedQuery'
 import type { BulkChoice, StagedUndo } from '../api/types'
 
 const STATUS_LABELS: Record<StatementStatus, string> = {
@@ -43,26 +44,14 @@ function statusBadgeClass(status: StatementStatus): string {
 
 export function StatementsPage() {
   const { accounts } = useReferenceData()
-  const [statements, setStatements] = useState<Statement[]>([])
-  const [meta, setMeta] = useState<PageMeta | null>(null)
-  const [loading, setLoading] = useState(true)
+  // The list shows from the last visit at once and refreshes behind it (lib/queryCache.ts).
+  const query = useCachedQuery<{ data: Statement[]; meta: PageMeta }>('statements', () => statementsApi.list(), 'Could not load your statements.')
+  const statements = query.data?.data ?? []
+  const meta = query.data?.meta ?? null
+  const loading = query.loading && query.data === undefined
+  const reload = query.reload
   const [uploadOpen, setUploadOpen] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-
-  async function reload() {
-    setLoading(true)
-    try {
-      const result = await statementsApi.list()
-      setStatements(result.data)
-      setMeta(result.meta)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    void reload()
-  }, [])
 
   if (selectedId) {
     return (

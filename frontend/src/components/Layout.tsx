@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { ReferenceDataProvider } from '../data/ReferenceDataContext'
@@ -30,6 +30,21 @@ function readPanelOpen(): boolean {
 }
 
 export function Layout() {
+  // Once the signed-in shell is up, fetch the other pages' code in the background so opening one later needs no download.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void import('../pages/TransactionsPage')
+      void import('../pages/BalancesPage')
+      void import('../pages/AccountsPage')
+      void import('../pages/StatementsPage')
+      void import('../pages/BudgetsPage')
+      void import('../pages/GoalsPage')
+      void import('../pages/RecurringPage')
+      void import('../pages/SettingsPage')
+    }, 2500)
+    return () => window.clearTimeout(timer)
+  }, [])
+
   const { user, logout } = useAuth()
   const [assistantOpen, setAssistantOpen] = useState(readPanelOpen)
   // On a phone the sidebar is a drawer behind a menu button; on a wide screen it is always shown and this does nothing.
@@ -101,7 +116,15 @@ export function Layout() {
           </div>
         </aside>
         <main className="main-content">
-          <Outlet />
+          <Suspense
+            fallback={
+              <div style={{ display: 'flex', justifyContent: 'center', padding: 48 }}>
+                <span className="spinner" role="status" aria-label="Loading page" />
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </main>
         <AssistantPanel open={assistantOpen} onClose={closeAssistant} />
         {!assistantOpen && (

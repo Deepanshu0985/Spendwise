@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useCachedQuery } from '../lib/useCachedQuery'
 import type { FormEvent } from 'react'
 import { ApiRequestError } from '../api/client'
 import { budgetsApi } from '../api/budgets'
@@ -39,24 +40,15 @@ function ProgressBar({ percent, status }: { percent: number; status: BudgetStatu
 
 export function BudgetsPage() {
   const { categories } = useReferenceData()
-  const [budgets, setBudgets] = useState<Budget[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  // Shown from the last visit at once and refreshed behind it (lib/queryCache.ts).
+  const query = useCachedQuery<Budget[]>('budgets', () => budgetsApi.list(), 'Something went wrong. Please try again.')
+  const budgets = query.data ?? []
+  const setBudgets = (update: (current: Budget[]) => Budget[]) => query.setData((current) => update(current ?? []))
+  const loading = query.loading && query.data === undefined
+  const [actionError, setError] = useState<string | null>(null)
+  const error = actionError ?? query.error
+  const load = query.reload
   const [editing, setEditing] = useState<Budget | 'new' | null>(null)
-
-  async function load() {
-    try {
-      setBudgets(await budgetsApi.list())
-    } catch (err) {
-      setError(err instanceof ApiRequestError ? err.message : 'Something went wrong. Please try again.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    void load()
-  }, [])
 
   async function handleDelete(budget: Budget) {
     if (!window.confirm(`Delete the budget "${budget.name}"? Your transactions are not affected.`)) return
