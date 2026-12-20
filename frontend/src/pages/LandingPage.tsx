@@ -1,5 +1,7 @@
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { LandingShell } from '../components/LandingShell'
+import { BANKS, FAQ } from '../lib/publicContent'
 import { usePageMeta } from '../lib/pageMeta'
 
 // Everything written here describes what the product does today. Keep it that way: a landing page that promises a bank or a
@@ -52,75 +54,78 @@ export function LandingPage() {
   }
 
   return (
-    <div className="landing">
-      <header className="landing-header">
-        <span className="landing-brand">Spendwise</span>
-        <nav className="landing-nav" aria-label="Account">
-          <Link to="/login" className="landing-link">
-            Log in
-          </Link>
-          <Link to="/register" className="landing-button landing-button-small">
-            Create account
-          </Link>
-        </nav>
-      </header>
-
-      <main>
-        <section className="landing-hero">
-          <h1>Know where every rupee goes, and what is left in each account.</h1>
-          <p className="landing-lead">
-            Spendwise turns your bank and credit card statements into a clear picture of your spending, balances, budgets and goals.
-            Built for India: rupees, Indian bank statement formats, and a private place for your own numbers.
-          </p>
-          <div className="landing-cta">
-            <Link to="/register" className="landing-button">
-              Create an account
-            </Link>
-            <Link to="/login" className="landing-button landing-button-quiet">
-              Log in
-            </Link>
-          </div>
-        </section>
-
-        <section className="landing-section" aria-labelledby="features-title">
-          <h2 id="features-title">What you can do with Spendwise</h2>
-          <div className="landing-grid">
-            {FEATURES.map((feature) => (
-              <article className="landing-card" key={feature.title}>
-                <h3>{feature.title}</h3>
-                <p>{feature.text}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="landing-section" aria-labelledby="steps-title">
-          <h2 id="steps-title">Up and running in three steps</h2>
-          <ol className="landing-steps">
-            {STEPS.map(([title, text]) => (
-              <li key={title}>
-                <strong>{title}</strong>
-                <span>{text}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="landing-section landing-final">
-          <h2>Start with one account</h2>
-          <p>It takes a couple of minutes to add an account and see your first month.</p>
+    <LandingShell>
+      <section className="landing-hero">
+        <h1>Know where every rupee goes, and what is left in each account.</h1>
+        <p className="landing-lead">
+          Spendwise turns your bank statements, and the spending on your cards, into a clear picture of your spending, balances,
+          budgets and goals. Built for India: rupees, Indian bank statement formats, and a private place for your own numbers.
+        </p>
+        <div className="landing-cta">
           <Link to="/register" className="landing-button">
             Create an account
           </Link>
-        </section>
-      </main>
+          <Link to="/login" className="landing-button landing-button-quiet">
+            Log in
+          </Link>
+        </div>
+      </section>
 
-      <footer className="landing-footer">
-        <span>&copy; {new Date().getFullYear()} Spendwise</span>
-        <Link to="/privacy" className="landing-link">
-          Privacy policy
+      <section className="landing-section" aria-labelledby="features-title">
+        <h2 id="features-title">What you can do with Spendwise</h2>
+        <div className="landing-grid">
+          {FEATURES.map((feature) => (
+            <article className="landing-card" key={feature.title}>
+              <h3>{feature.title}</h3>
+              <p>{feature.text}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="landing-section" aria-labelledby="steps-title">
+        <h2 id="steps-title">Up and running in three steps</h2>
+        <ol className="landing-steps">
+          {STEPS.map(([title, text]) => (
+            <li key={title}>
+              <strong>{title}</strong>
+              <span>{text}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="landing-section" aria-labelledby="banks-title">
+        <h2 id="banks-title">Statements you can import</h2>
+        <ul className="landing-banks">
+          {BANKS.map((bank) => (
+            <li key={bank.slug}>
+              <Link to={`/import/${bank.slug}`}>{bank.name}</Link>
+            </li>
+          ))}
+        </ul>
+        <p className="landing-banks-note">Bank account statements as PDFs. Every bank has its own page showing what is read.</p>
+      </section>
+
+      <section className="landing-section" aria-labelledby="faq-title">
+        <h2 id="faq-title">Questions people ask</h2>
+        <div className="landing-faq">
+          {FAQ.map((item) => (
+            <details key={item.question}>
+              <summary>{item.question}</summary>
+              <p>{item.answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section className="landing-section landing-final">
+        <h2>Start with one account</h2>
+        <p>It takes a couple of minutes to add an account and see your first month.</p>
+        <Link to="/register" className="landing-button">
+          Create an account
         </Link>
-      </footer>
-    </div>
+      </section>
+    </LandingShell>
   )
 }

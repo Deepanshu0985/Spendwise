@@ -450,3 +450,17 @@ Built in slices, each committed on its own. Checklist (from `development-roadmap
 - [ ] No preview image for shared links (the social card is text only)
 - [ ] The page text is drawn by the browser, which Google runs, but it is slower to index than server-written HTML; pre-rendering the landing page is the next step if it is slow to appear
 
+## Public bank pages and FAQ
+
+**Done:**
+- [x] One public page per supported statement format at `/import/<name>` (HDFC Bank, State Bank of India, Axis Bank, Bank of Baroda covering both the net-banking export and the bob World app, Ujjivan Small Finance Bank, Paytm UPI history): what is read (the columns from each reader), how to import, what to know, and links to the others; each sets its own title, description and canonical address, and an unknown name goes to the home page
+- [x] A "statements you can import" list linking to those pages, and a ten-question FAQ, on the landing page; all the wording lives in `frontend/src/lib/publicContent.ts`, written from what each reader and the upload code really do (a text PDF up to 10 MB, a password used once and never kept, the PDF deleted on confirm, no bank login)
+- [x] The six pages are in `sitemap.xml` and allowed in `robots.txt`; the home page and the bank pages share one header and footer (`LandingShell`) so they link to each other
+- [x] A wrong claim caught and removed while writing it: the landing page said Spendwise turns "your bank and credit card statements" into a picture of your money, but credit card statement import does not exist (only bank account PDFs and Paytm's UPI history); the text now says bank statements and card spending, and the FAQ says plainly that card statements cannot be imported yet
+- [x] Two details checked against the readers before publishing: Paytm payments with no +/- sign are skipped as transfers between your own accounts (not held for review), and the Bank of Baroda net-banking layout works out money in or out from the running balance
+
+**Left:**
+- [ ] When a statement reader is added or changed, `publicContent.ts` and `public/sitemap.xml` must be updated by hand; nothing checks that the pages still match the readers
+- [ ] The pages are drawn by the browser, so Google reads them after running the app; pre-rendering them is the step if they are slow to appear
+- [ ] No page yet for a credit card statement, because there is no importer for one
+
