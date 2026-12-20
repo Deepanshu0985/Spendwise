@@ -6,4 +6,22 @@
   <url>
     <loc>https://spendwise-frontend-sand.vercel.app/privacy</loc>
   </url>
+  <url>
+    <loc>https://spendwise-frontend-sand.vercel.app/import/hdfc-bank-statement</loc>
+  </url>
+  <url>
+    <loc>https://spendwise-frontend-sand.vercel.app/import/sbi-statement</loc>
+  </url>
+  <url>
+    <loc>https://spendwise-frontend-sand.vercel.app/import/axis-bank-statement</loc>
+  </url>
+  <url>
+    <loc>https://spendwise-frontend-sand.vercel.app/import/bank-of-baroda-statement</loc>
+  </url>
+  <url>
+    <loc>https://spendwise-frontend-sand.vercel.app/import/ujjivan-bank-statement</loc>
+  </url>
+  <url>
+    <loc>https://spendwise-frontend-sand.vercel.app/import/paytm-upi-statement</loc>
+  </url>
 </urlset>

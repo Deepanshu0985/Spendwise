@@ -2,6 +2,7 @@
 User-agent: *
 Allow: /$
 Allow: /privacy
+Allow: /import/
 Allow: /login
 Allow: /register
 Disallow: /dashboard

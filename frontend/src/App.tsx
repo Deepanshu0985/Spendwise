@@ -5,6 +5,7 @@ import { Layout } from './components/Layout'
 import { TopProgressBar } from './components/ui/TopProgressBar'
 import { AccountsPage } from './pages/AccountsPage'
 import { BalancesPage } from './pages/BalancesPage'
+import { BankImportPage } from './pages/BankImportPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { BudgetsPage } from './pages/BudgetsPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
@@ -58,6 +59,7 @@ function App() {
         />
 
         <Route path="/" element={<LandingPage />} />
+        <Route path="/import/:slug" element={<BankImportPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
 
         <Route element={<RequireAuth />}>

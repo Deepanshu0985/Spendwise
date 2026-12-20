@@ -3262,3 +3262,156 @@ tbody tr:last-child td {
     flex: 1 1 100%;
   }
 }
+
+/* ---------- Public bank pages and FAQ ---------- */
+
+.landing-brand {
+  color: var(--ink);
+}
+
+.landing-banks {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  max-width: 760px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.landing-banks a {
+  display: inline-block;
+  padding: 10px 18px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.landing-banks a:hover {
+  background: var(--accent-soft);
+}
+
+.landing-banks-note {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.landing-faq {
+  max-width: 760px;
+  margin: 0 auto;
+  display: grid;
+  gap: 10px;
+}
+
+.landing-faq details {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0 18px;
+}
+
+.landing-faq summary {
+  cursor: pointer;
+  padding: 16px 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.landing-faq details[open] summary {
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.landing-faq p {
+  padding: 14px 0 16px;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--ink-muted);
+}
+
+.bank-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+  line-height: 1.65;
+}
+
+.bank-crumbs {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.bank-page h1 {
+  font-size: 34px;
+  line-height: 1.15;
+  margin: 14px 0 0;
+}
+
+.bank-lead {
+  margin: 16px 0 0;
+  max-width: none;
+  font-size: 17px;
+}
+
+.bank-cta {
+  justify-content: flex-start;
+  margin: 24px 0 8px;
+}
+
+.bank-page h2 {
+  font-size: 22px;
+  margin: 36px 0 10px;
+}
+
+.bank-columns {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bank-columns li {
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bank-steps {
+  margin: 0;
+  max-width: none;
+}
+
+.bank-notes {
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+}
+
+.bank-others {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+
+@media (max-width: 640px) {
+  .bank-page h1 {
+    font-size: 26px;
+  }
+
+  .bank-cta .landing-button {
+    flex: 1 1 100%;
+  }
+}
