@@ -217,6 +217,10 @@ public class TransactionJpaEntity {
         return transferGroupId;
     }
 
+    void setTransactionType(TransactionType transactionType) {
+        this.transactionType = transactionType;
+    }
+
     void setTransferGroupId(UUID transferGroupId) {
         this.transferGroupId = transferGroupId;
     }

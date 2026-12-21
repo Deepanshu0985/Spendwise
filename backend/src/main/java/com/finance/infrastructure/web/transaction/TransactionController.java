@@ -4,6 +4,7 @@ import com.finance.application.transaction.CreateTransactionCommand;
 import com.finance.application.transaction.CreateTransferCommand;
 import com.finance.application.transaction.SplitCommand;
 import com.finance.application.transaction.TransactionService;
+import com.finance.application.transaction.TransferPairingService;
 import com.finance.application.transaction.TransferService;
 import com.finance.application.transaction.UpdateTransactionCommand;
 import com.finance.infrastructure.idempotency.IdempotencyService;
@@ -41,16 +42,19 @@ public class TransactionController {
 
     private final TransactionService transactionService;
     private final TransferService transferService;
+    private final TransferPairingService transferPairingService;
     private final TenantContext tenantContext;
     private final IdempotencyService idempotencyService;
 
     public TransactionController(
             TransactionService transactionService,
             TransferService transferService,
+            TransferPairingService transferPairingService,
             TenantContext tenantContext,
             IdempotencyService idempotencyService) {
         this.transactionService = transactionService;
         this.transferService = transferService;
+        this.transferPairingService = transferPairingService;
         this.tenantContext = tenantContext;
         this.idempotencyService = idempotencyService;
     }
@@ -64,6 +68,17 @@ public class TransactionController {
             TransactionWithSplits created = transactionService.create(userId, toCommand(request));
             return TransactionResponse.from(created.transaction(), created.splits());
         });
+    }
+
+    /**
+     * Finds money that moved between the user's own accounts in what is already imported and records it as transfers, so
+     * it stops counting as income and spending. Safe to run again: it only touches what is not yet a transfer.
+     */
+    @PostMapping("/pair-transfers")
+    public ResponseEntity<?> pairTransfers() {
+        UUID userId = CurrentUserGuard.require(tenantContext);
+        TransferPairingService.Result result = transferPairingService.pairExisting(userId);
+        return ResponseEntity.ok(ApiResponse.of(java.util.Map.of("paired", result.paired(), "recovered", result.recovered())));
     }
 
     @PostMapping("/transfer")

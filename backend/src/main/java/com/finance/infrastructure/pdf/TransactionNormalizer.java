@@ -32,6 +32,9 @@ public class TransactionNormalizer {
     private static final Pattern FEE_OR_CHARGE = Pattern.compile("\\b(?:FEES?|CHARGES?)\\b");
     private static final Pattern INTEREST = Pattern.compile("\\bINTEREST\\b");
     private static final Pattern SELF_TRANSFER = Pattern.compile("\\bSELF\\b|\\bOWN A/C\\b|\\bOWN ACCOUNT\\b");
+    // Loading money into (or taking it back out of) the UPI Lite wallet moves it between the person's own bank account and
+    // their own wallet: the bank statement shows it as "UPI/<ref>/.../UPILITE/LOAD/LITE".
+    private static final Pattern UPI_LITE = Pattern.compile("\\bUPI ?LITE\\b");
     // A "fee" paid to one of these is something the user bought (tuition, an exam, a toll), not a fee the bank charged.
     private static final Pattern PAID_TO_AN_INSTITUTION = Pattern.compile(
             "\\b(?:UNIVERSITY|SCHOOL|COLLEGE|TUITION|EXAM|ADMISSION|COURSE|ACADEMY|INSTITUTE|COACHING|HOSTEL|HOSPITAL|CLINIC|TOLL|PARKING)\\b");
@@ -72,7 +75,7 @@ public class TransactionNormalizer {
         if (isDebit && (upper.contains("CARD PAYMENT") || upper.contains("CC PAYMENT") || upper.contains("CARD BILL"))) {
             return new NormalizedTransactionRow(normalizedDescription, TransactionType.EXPENSE, MEDIUM_CONFIDENCE);
         }
-        if (SELF_TRANSFER.matcher(upper).find()) {
+        if (SELF_TRANSFER.matcher(upper).find() || UPI_LITE.matcher(upper).find()) {
             TransactionType type = isDebit ? TransactionType.TRANSFER_OUT : TransactionType.TRANSFER_IN;
             return new NormalizedTransactionRow(normalizedDescription, type, MEDIUM_CONFIDENCE);
         }

@@ -15,4 +15,7 @@ public interface StatementTransactionRepository {
     Optional<StatementTransaction> findByIdAndUserId(UUID id, UUID userId);
 
     List<StatementTransaction> findByStatementIdAndUserId(UUID statementId, UUID userId);
+
+    /** Rows skipped as exact duplicates (and never kept) - on a statement already confirmed, they were never imported. */
+    List<StatementTransaction> findSkippedExactDuplicates(UUID userId);
 }

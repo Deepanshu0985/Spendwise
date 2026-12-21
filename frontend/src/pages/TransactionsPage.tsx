@@ -98,6 +98,8 @@ export function TransactionsPage() {
   const selection = useSelection()
   const [bulkBusy, setBulkBusy] = useState(false)
   const [bulkError, setBulkError] = useState<string | null>(null)
+  const [pairBusy, setPairBusy] = useState(false)
+  const [pairMessage, setPairMessage] = useState<string | null>(null)
   const [lastBulk, setLastBulk] = useState<{ message: string; undo: LedgerUndo } | null>(null)
 
   const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
@@ -176,6 +178,26 @@ export function TransactionsPage() {
       setBulkError(err instanceof ApiRequestError ? err.message : 'Could not undo - please try again.')
     } finally {
       setBulkBusy(false)
+    }
+  }
+
+  async function handlePairTransfers() {
+    setPairBusy(true)
+    setPairMessage(null)
+    setBulkError(null)
+    try {
+      const result = await transactionsApi.pairTransfers()
+      const total = result.paired + result.recovered
+      setPairMessage(
+        total === 0
+          ? 'No more transfers between your own accounts were found.'
+          : `Found ${total} transfer${total === 1 ? '' : 's'} between your own accounts. They no longer count as income or spending.`,
+      )
+      await reloadList()
+    } catch (err) {
+      setBulkError(err instanceof ApiRequestError ? err.message : 'Could not check for transfers - please try again.')
+    } finally {
+      setPairBusy(false)
     }
   }
 
@@ -283,6 +305,9 @@ export function TransactionsPage() {
       <div className="page-header">
         <h1>Transactions</h1>
         <div style={{ display: 'flex', gap: 10 }}>
+          <Button variant="secondary" onClick={() => void handlePairTransfers()} disabled={pairBusy}>
+            {pairBusy ? 'Checking…' : 'Find transfers between my accounts'}
+          </Button>
           <Button variant="secondary" onClick={() => setTransferOpen(true)}>
             Record transfer
           </Button>
@@ -337,6 +362,11 @@ export function TransactionsPage() {
 
       {listError && <div className="form-error-banner" style={{ marginBottom: 16 }}>{listError}</div>}
       {bulkError && <div className="form-error-banner" style={{ marginBottom: 16 }}>{bulkError}</div>}
+      {pairMessage && (
+        <div className="card" role="status" style={{ marginBottom: 16, padding: '12px 16px' }}>
+          {pairMessage}
+        </div>
+      )}
 
       <div className="card" style={{ padding: 0, display: 'flex', flexDirection: 'column' }}>
         {loading ? (

@@ -18,6 +18,15 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionJpaEn
             select t from TransactionJpaEntity t
             where t.userId = :userId
               and t.status = com.finance.domain.transaction.TransactionStatus.CONFIRMED
+              and t.externalTransactionId is not null
+              and t.transferGroupId is null
+            """)
+    List<TransactionJpaEntity> findUnpairedWithReference(@org.springframework.data.repository.query.Param("userId") UUID userId);
+
+    @org.springframework.data.jpa.repository.Query("""
+            select t from TransactionJpaEntity t
+            where t.userId = :userId
+              and t.status = com.finance.domain.transaction.TransactionStatus.CONFIRMED
               and ((t.transactionDate between :from and :to)
                    or (t.externalTransactionId is not null and t.externalTransactionId in :references))
             """)

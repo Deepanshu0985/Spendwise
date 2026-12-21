@@ -497,3 +497,20 @@ Built in slices, each committed on its own. Checklist (from `development-roadmap
 - [ ] Only one real Ujjivan statement (savings account, one month, no multi-page narration split across a page break): a statement where a single transaction runs over a page break has not been seen
 - [ ] The reader skips a row whose amounts it cannot find rather than guessing; nothing yet compares the parsed totals with the statement's own summary and warns if they differ
 - [ ] Truncated payee names (the bank cuts them short) are shown as printed
+
+## Transfers between your own accounts
+
+**Found:** the first real imports showed income inflated by money that only moved between the user's own accounts. Two causes: (1) a UPI Lite load from the bank (`.../UPILITE/LOAD/LITE`) was classified as a plain expense; (2) a payment that appears in two statements (money out of BOB, the same money into Ujjivan, one UPI reference and amount) was treated as a duplicate whatever its direction, so whichever statement was imported second lost its leg and the other leg stood alone as income or spending.
+
+**Done:**
+- [x] UPI Lite loads are classified as transfers (out for a debit, in for a credit)
+- [x] An exact-reference match is a duplicate only when both rows are on the same side; opposite sides in different accounts are the two halves of a transfer
+- [x] On confirm, a row whose same-reference, same-amount counterpart is already imported in another account on the opposite side is imported as one half of a linked transfer and the counterpart is converted to the other half (`TransferPairing`, `Transaction.becomeTransferLeg`); works whichever statement is imported first; transfer and card-payment types are kept
+- [x] Repair for data imported before this: `POST /transactions/pair-transfers` (button "Find transfers between my accounts" on the Transactions page) links stored pairs and re-adds legs that were skipped as "duplicates"; safe to run again
+- [x] Unit tests for each rule and the repair service, and integration tests that import a money-out and a money-in statement into two accounts in both orders; `mvn verify` green (279 unit, 189 integration)
+
+**Left:**
+- [ ] A transfer with no UPI reference in either statement (NEFT, IMPS between own accounts) is still not recognised unless its narration says self/own account
+- [ ] A payment to the user's own phone number or name is not recognised as a transfer unless the other statement is imported too
+- [ ] The repair cannot restore a leg whose statement was imported but whose rows were rejected by hand
+

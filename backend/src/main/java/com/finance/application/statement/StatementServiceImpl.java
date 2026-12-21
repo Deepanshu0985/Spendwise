@@ -15,6 +15,7 @@ import com.finance.domain.statement.StatementRepository;
 import com.finance.domain.statement.StatementStatus;
 import com.finance.domain.statement.StatementTransaction;
 import com.finance.domain.statement.StatementTransactionRepository;
+import com.finance.domain.statement.TransferPairing;
 import com.finance.domain.transaction.Transaction;
 import com.finance.domain.transaction.TransactionRepository;
 import com.finance.domain.transaction.TransactionSource;
@@ -41,11 +42,15 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.io.UncheckedIOException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class StatementServiceImpl implements StatementService {
@@ -247,6 +252,8 @@ public class StatementServiceImpl implements StatementService {
         duplicateDetectionService.score(userId, statement.getAccountId(), rows);
         List<Transaction> imported = new ArrayList<>();
         int skippedDuplicates = 0;
+        List<Transaction> transferCandidates = transferCandidatesFor(userId, rows);
+        Set<UUID> pairedAlready = new HashSet<>();
         for (StatementTransaction row : rows) {
             if (row.getReviewStatus() == ReviewStatus.REJECTED) {
                 continue;
@@ -261,6 +268,18 @@ public class StatementServiceImpl implements StatementService {
                     row.getTransactionDate(), row.getAmount(), row.getCurrency(), row.getNormalizedDescription(),
                     row.getRawDescription(), row.getSuggestedTransactionType(), TransactionSource.STATEMENT,
                     row.getExternalReference(), TransactionStatus.CONFIRMED);
+            // The same payment already imported from another of the person's accounts, on the opposite side, is the other
+            // half of a transfer between their own accounts: both halves become one linked transfer, not income and spending.
+            Optional<Transaction> otherLeg = TransferPairing.counterpart(
+                    row.getExternalReference(), row.getAmount(), row.getSuggestedTransactionType(),
+                    row.effectiveAccountId(statement.getAccountId()), row.getTransactionDate(), transferCandidates, pairedAlready);
+            if (otherLeg.isPresent()) {
+                UUID group = UUID.randomUUID();
+                transaction.becomeTransferLeg(group);
+                otherLeg.get().becomeTransferLeg(group);
+                transactionRepository.save(otherLeg.get());
+                pairedAlready.add(otherLeg.get().getId());
+            }
             transaction = transactionRepository.save(transaction);
             row.markPromoted(transaction.getId());
             statementTransactionRepository.save(row);
@@ -271,6 +290,19 @@ public class StatementServiceImpl implements StatementService {
         statement = statementRepository.save(statement);
         deleteFileAfterCommit(statement.getStorageKey());
         return new ConfirmResult(statement, imported, skippedDuplicates);
+    }
+
+    /** Stored transactions that share a payment reference with one of the rows - the possible other legs of a transfer. */
+    private List<Transaction> transferCandidatesFor(UUID userId, List<StatementTransaction> rows) {
+        Set<String> references = rows.stream().map(StatementTransaction::getExternalReference)
+                .filter(reference -> reference != null && !reference.isBlank()).collect(Collectors.toSet());
+        if (references.isEmpty()) {
+            return List.of();
+        }
+        LocalDate earliest = rows.stream().map(StatementTransaction::getTransactionDate).min(LocalDate::compareTo).orElseThrow();
+        LocalDate latest = rows.stream().map(StatementTransaction::getTransactionDate).max(LocalDate::compareTo).orElseThrow();
+        // Matches by reference in any date range; the date window only widens what else comes back, which the pairing ignores.
+        return transactionRepository.findDuplicateCandidates(userId, earliest, latest, references);
     }
 
     /**

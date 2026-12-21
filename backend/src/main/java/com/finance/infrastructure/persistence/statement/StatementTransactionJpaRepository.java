@@ -12,4 +12,16 @@ public interface StatementTransactionJpaRepository extends JpaRepository<Stateme
     Optional<StatementTransactionJpaEntity> findByIdAndUserId(UUID id, UUID userId);
 
     List<StatementTransactionJpaEntity> findByStatementIdAndUserId(UUID statementId, UUID userId);
+
+    @org.springframework.data.jpa.repository.Query("""
+            select r from StatementTransactionJpaEntity r
+            where r.userId = :userId
+              and r.duplicateStatus = com.finance.domain.statement.DuplicateStatus.DUPLICATE
+              and r.duplicateReason = com.finance.domain.statement.DuplicateReason.EXACT_REFERENCE
+              and r.duplicateOverriddenAt is null
+              and r.canonicalTransactionId is null
+              and r.reviewStatus <> com.finance.domain.statement.ReviewStatus.REJECTED
+              and r.duplicateOfTransactionId is not null
+            """)
+    List<StatementTransactionJpaEntity> findSkippedExactDuplicates(@org.springframework.data.repository.query.Param("userId") UUID userId);
 }

@@ -53,4 +53,5 @@ export const transactionsApi = {
     apiClient.post<Transaction>('/transactions', body, idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined),
   update: (id: string, body: UpdateTransactionRequest) => apiClient.put<Transaction>(`/transactions/${id}`, body),
   remove: (id: string) => apiClient.delete<void>(`/transactions/${id}`),
+  pairTransfers: () => apiClient.post<{ paired: number; recovered: number }>('/transactions/pair-transfers', {}),
 }

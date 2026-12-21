@@ -38,6 +38,11 @@ public class StatementTransactionRepositoryImpl implements StatementTransactionR
     }
 
     @Override
+    public List<StatementTransaction> findSkippedExactDuplicates(UUID userId) {
+        return jpaRepository.findSkippedExactDuplicates(userId).stream().map(StatementTransactionMapper::toDomain).toList();
+    }
+
+    @Override
     public List<StatementTransaction> findByStatementIdAndUserId(UUID statementId, UUID userId) {
         // Without an explicit order Postgres returns rows in physical order, and an UPDATE moves a row -
         // so an edited row would jump position on the review screen. Newest first, then statement order.

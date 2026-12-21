@@ -64,6 +64,7 @@ final class TransactionMapper {
         entity.setDescription(transaction.getDescription());
         entity.setStatus(transaction.getStatus());
         entity.setTransferGroupId(transaction.getTransferGroupId());
+        entity.setTransactionType(transaction.getTransactionType());
         return entity;
     }
 }

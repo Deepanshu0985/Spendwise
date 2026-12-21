@@ -191,4 +191,25 @@ class DuplicateScorerTest {
 
         assertThat(DuplicateScorer.score(stagedAs("2026-10-04", "50", "Paid to B", TransactionType.EXPENSE), wallet, typedByHand, matched)).isEmpty();
     }
+
+
+    @Test
+    void theSamePaymentSeenFromTheOtherAccountOnTheOppositeSideIsATransferLegNotADuplicate() {
+        // BOB shows the payment as money out; Ujjivan shows the same reference and amount as money in.
+        Transaction credit = new Transaction(
+                userId, bank, null, null, LocalDate.parse("2026-12-14"), new BigDecimal("10000.00"), "INR", "UPI/CR/222852924539/SELF",
+                "UPI/CR/222852924539/SELF", TransactionType.INCOME, TransactionSource.STATEMENT, "222852924539", TransactionStatus.CONFIRMED);
+        StatementTransaction debitFromOtherAccount = staged("2026-12-14", "10000", "UPI/222852924539/12:00:00/UPI/x", "222852924539");
+
+        assertThat(DuplicateScorer.score(debitFromOtherAccount, wallet, List.of(credit), new HashSet<>())).isEmpty();
+    }
+
+    @Test
+    void theSameReferenceOnTheSameSideInAnotherAccountIsStillADuplicate() {
+        Transaction fromBank = imported(bank, "2026-09-24", "430.00", "UPI/1/x", "216429284872");
+        StatementTransaction walletRow = staged("2026-09-24", "430", "Money sent", "216429284872");
+
+        assertThat(DuplicateScorer.score(walletRow, wallet, List.of(fromBank), new HashSet<>()).orElseThrow().status())
+                .isEqualTo(DuplicateStatus.DUPLICATE);
+    }
 }

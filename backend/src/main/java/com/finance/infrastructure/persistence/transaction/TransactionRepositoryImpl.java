@@ -48,6 +48,11 @@ public class TransactionRepositoryImpl implements TransactionRepository {
     }
 
     @Override
+    public List<Transaction> findUnpairedWithReference(UUID userId) {
+        return jpaRepository.findUnpairedWithReference(userId).stream().map(TransactionMapper::toDomain).toList();
+    }
+
+    @Override
     public List<Transaction> findConfirmedExpensesSince(UUID userId, java.time.LocalDate since) {
         return jpaRepository.findConfirmedExpensesSince(userId, since).stream().map(TransactionMapper::toDomain).toList();
     }

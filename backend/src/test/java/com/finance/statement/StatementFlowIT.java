@@ -89,7 +89,9 @@ class StatementFlowIT {
         assertThat(rows).hasSize(11);
         int debits = 0;
         for (var row : rows) {
-            if (row.get("suggestedTransactionType").asText().equals("EXPENSE")) {
+            // The sample's UPI Lite load is money out too, but it is a move to the person's own wallet, so a transfer.
+            String type = row.get("suggestedTransactionType").asText();
+            if (type.equals("EXPENSE") || type.equals("TRANSFER_OUT")) {
                 debits++;
             }
         }
@@ -548,4 +550,73 @@ class StatementFlowIT {
         assertThat(banks.status()).isEqualTo(200);
         assertThat(banks.data().toString()).contains("Bank of Baroda", "Paytm Wallet", "HDFC Bank");
     }
+
+    private String uploadInto(String targetAccountId, String fileName, String... rows) {
+        ApiResult upload = client.postMultipart(
+                "/statements/upload", Map.of("accountId", targetAccountId), "file", fileName,
+                PdfFixtures.statementPdf("HDFC BANK Statement of Account", List.of(rows)));
+        assertThat(upload.data().get("status").asText()).isEqualTo("READY_FOR_REVIEW");
+        return upload.data().get("id").asText();
+    }
+
+    private static final String MOVED_OUT = "14/12/26 MOVED OUT TO OTHER ACCOUNT XFER7001 14/12/26 10000.00 0.00 5000.00";
+    private static final String MOVED_IN = "14/12/26 MOVED IN FROM OTHER ACCOUNT XFER7001 14/12/26 0.00 10000.00 20000.00";
+
+    private com.fasterxml.jackson.databind.JsonNode transactionWithAmount(double amount, String transactionAccountId) {
+        for (var transaction : client.get("/transactions").data()) {
+            if (transaction.get("amount").asDouble() == amount && transaction.get("accountId").asText().equals(transactionAccountId)) {
+                return transaction;
+            }
+        }
+        throw new AssertionError("no transaction of " + amount + " in account " + transactionAccountId);
+    }
+
+    @Test
+    void moneyMovedBetweenTwoOwnAccountsBecomesOneLinkedTransferNotIncomeAndSpending() {
+        String savings = client.post("/accounts", Map.of("name", "Savings", "accountType", "BANK", "currency", "INR"))
+                .data().get("id").asText();
+
+        // The money-in side is imported first and, alone, looks like income.
+        String creditStatement = uploadInto(savings, "in.pdf", MOVED_IN);
+        client.post("/statements/" + creditStatement + "/confirm", Map.of());
+        assertThat(transactionWithAmount(10000, savings).get("transactionType").asText()).isEqualTo("INCOME");
+
+        // The money-out side of the same payment is not a repeated row: it is the other half of a transfer.
+        String debitStatement = uploadInto(accountId, "out.pdf", MOVED_OUT);
+        assertThat(duplicateStatusOf(debitStatement, 0)).isEqualTo("NOT_DUPLICATE");
+        ApiResult confirm = client.post("/statements/" + debitStatement + "/confirm", Map.of());
+        assertThat(confirm.data().get("importedTransactionIds")).hasSize(1);
+        assertThat(confirm.data().get("skippedDuplicateCount").asInt()).isZero();
+
+        var out = transactionWithAmount(10000, accountId);
+        var in = transactionWithAmount(10000, savings);
+        assertThat(out.get("transactionType").asText()).isEqualTo("TRANSFER_OUT");
+        assertThat(in.get("transactionType").asText()).isEqualTo("TRANSFER_IN");
+        assertThat(out.get("transferGroupId").asText()).isNotBlank().isEqualTo(in.get("transferGroupId").asText());
+    }
+
+    @Test
+    void theOtherOrderPairsToo() {
+        String savings = client.post("/accounts", Map.of("name", "Savings", "accountType", "BANK", "currency", "INR"))
+                .data().get("id").asText();
+
+        client.post("/statements/" + uploadInto(accountId, "out.pdf", MOVED_OUT) + "/confirm", Map.of());
+        assertThat(transactionWithAmount(10000, accountId).get("transactionType").asText()).isEqualTo("EXPENSE");
+        client.post("/statements/" + uploadInto(savings, "in.pdf", MOVED_IN) + "/confirm", Map.of());
+
+        assertThat(transactionWithAmount(10000, accountId).get("transactionType").asText()).isEqualTo("TRANSFER_OUT");
+        assertThat(transactionWithAmount(10000, savings).get("transactionType").asText()).isEqualTo("TRANSFER_IN");
+    }
+
+    @Test
+    void thePairTransfersActionHasNothingToDoWhenEverythingIsAlreadyPaired() {
+        client.post("/statements/" + upload("only.pdf", SWIGGY) + "/confirm", Map.of());
+
+        ApiResult result = client.post("/transactions/pair-transfers", Map.of());
+
+        assertThat(result.status()).isEqualTo(200);
+        assertThat(result.data().get("paired").asInt()).isZero();
+        assertThat(result.data().get("recovered").asInt()).isZero();
+    }
 }
+

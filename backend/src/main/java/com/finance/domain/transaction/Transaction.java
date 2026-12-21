@@ -24,7 +24,7 @@ public class Transaction {
     private final String currency;
     private String description;
     private final String rawDescription;
-    private final TransactionType transactionType;
+    private TransactionType transactionType;
     private final String paymentMethod;
     private final TransactionSource source;
     private final String sourceReference;
@@ -121,6 +121,24 @@ public class Transaction {
 
     public void setTransferGroupId(UUID transferGroupId) {
         this.transferGroupId = transferGroupId;
+    }
+
+    /**
+     * Turns this into one leg of a transfer between two of the person's own accounts: money that only moved, so it is
+     * neither income nor spending. A type that is already a transfer or a card payment is kept; anything else becomes the
+     * plain transfer of its own side.
+     */
+    public void becomeTransferLeg(UUID transferGroupId) {
+        this.transferGroupId = transferGroupId;
+        this.transactionType = transferTypeFor(transactionType);
+    }
+
+    /** The transfer type matching a type's side (out of an account or into one); transfer and card-payment types are kept. */
+    public static TransactionType transferTypeFor(TransactionType type) {
+        return switch (type) {
+            case TRANSFER_OUT, TRANSFER_IN, CARD_PAYMENT_OUT, CARD_PAYMENT_IN -> type;
+            default -> type.isDebitSide() ? TransactionType.TRANSFER_OUT : TransactionType.TRANSFER_IN;
+        };
     }
 
     public UUID getId() {

@@ -30,6 +30,9 @@ public interface TransactionRepository {
     List<Transaction> findDuplicateCandidates(
             UUID userId, java.time.LocalDate from, java.time.LocalDate to, java.util.Collection<String> externalReferences);
 
+    /** Confirmed transactions that carry a payment reference and are not yet part of a transfer pair. */
+    List<Transaction> findUnpairedWithReference(UUID userId);
+
     /** Confirmed EXPENSE transactions dated on or after since - the history recurring-payment detection reads. */
     List<Transaction> findConfirmedExpensesSince(UUID userId, java.time.LocalDate since);
 

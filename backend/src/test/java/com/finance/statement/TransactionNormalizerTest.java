@@ -140,4 +140,25 @@ class TransactionNormalizerTest {
                 LocalDate.of(2026, 9, 15), new BigDecimal("500.00"), debitCredit, description, "REF1",
                 new BigDecimal("1000.00"), "p1r1");
     }
+
+
+    @Test
+    void loadingUpiLiteFromTheBankIsATransferOutNotAnExpense() {
+        assertThat(normalizer.normalize(row("UPI/663200437791/18:22:31/UPI/UPILITE/LOAD/LITE", ParsedTransactionRow.DebitCredit.DEBIT))
+                .transactionType()).isEqualTo(TransactionType.TRANSFER_OUT);
+        assertThat(normalizer.normalize(row("Add money to UPI LITE", ParsedTransactionRow.DebitCredit.DEBIT))
+                .transactionType()).isEqualTo(TransactionType.TRANSFER_OUT);
+    }
+
+    @Test
+    void upiLiteMoneyComingBackToTheBankIsATransferIn() {
+        assertThat(normalizer.normalize(row("UPI/100000000001/10:00:00/UPI/UPILITE/UNLOAD/LITE", ParsedTransactionRow.DebitCredit.CREDIT))
+                .transactionType()).isEqualTo(TransactionType.TRANSFER_IN);
+    }
+
+    @Test
+    void aMerchantWhoseNameMerelyContainsLiteIsStillAnExpense() {
+        assertThat(normalizer.normalize(row("UPI/100000000002/10:00:00/UPI/ELITE STORES", ParsedTransactionRow.DebitCredit.DEBIT))
+                .transactionType()).isEqualTo(TransactionType.EXPENSE);
+    }
 }

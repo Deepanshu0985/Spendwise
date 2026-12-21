@@ -60,6 +60,11 @@ public final class DuplicateScorer {
         if (candidate.getAmount().compareTo(row.getAmount()) == 0) {
             String reference = row.getExternalReference();
             if (reference != null && !reference.isBlank() && reference.equals(candidate.getExternalTransactionId())) {
+                if (TransferPairing.isOtherLegOfATransfer(row.getSuggestedTransactionType(), accountId, candidate)) {
+                    // The same payment seen from the other account: money out of one of the person's accounts and into another.
+                    // That is one transfer, not a repeated row; it is paired on confirm (see TransferPairing).
+                    return null;
+                }
                 return new DuplicateMatch(DuplicateStatus.DUPLICATE, DuplicateReason.EXACT_REFERENCE, candidate.getId());
             }
             if (accountId.equals(candidate.getAccountId()) && dayGap <= NEARBY_DAYS) {

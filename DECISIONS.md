@@ -839,3 +839,13 @@ Implementation-level decisions made while building, with the reasoning behind ea
 
 **Privacy.** The real PDF holds a name, address, phone and account number and is never committed; the sample and tests use invented values in the same layout.
 
+## Transfers between own accounts: pair by payment reference
+
+**Decision.** The same payment reference and amount in two different accounts of one person, on opposite sides, is one transfer (two linked legs, neither income nor spending), not a repeated row. Same reference on the same side stays a duplicate (a wallet and its funding bank both show the same debit). UPI Lite loads are transfers by their narration.
+
+**Why.** Duplicate detection matched an exact reference regardless of direction. For money moved BOB to Ujjivan that dropped the second-imported leg as a "duplicate", leaving the other leg as income (or spending) and overstating both. A UPI reference is unique, so a reference plus equal amount plus opposite sides plus different accounts is a safe pairing signal; it needs no knowledge of the user's name or phone number.
+
+**How.** Pairing happens when a statement is confirmed, so it works in either import order and never changes a row while it is only staged. The earlier leg is converted in place (its type was previously immutable, now changed only through `becomeTransferLeg`). Already-imported data is repaired by an explicit, repeatable action rather than a migration, because it needs the statement rows that were skipped and a person should see the result.
+
+**Not decided.** Transfers with no reference (NEFT, IMPS) and payments to one's own number are left to manual correction.
+
