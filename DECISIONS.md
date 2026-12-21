@@ -826,3 +826,16 @@ Implementation-level decisions made while building, with the reasoning behind ea
 **Highlights are rules, not a model.** The "worth a look" items come from fixed thresholds over the month's figures (card at 80% or over 100% of its limit, card spending up 25% on last month, a balance down 20%, below zero, one account behind 60% of spending, and nothing under 500 in the account's own currency is reported as a change). The server sends facts (`kind`, `severity`, amounts, percent) and the screen words them, so each line can be checked against the numbers beside it and nothing the person reads there was invented. The assistant's `account_balances` tool reads the same service, so the tab, the account cards and the assistant cannot give different answers.
 
 **Not decided here.** A payment due date and minimum due for cards; a person-set low-balance alert; whether a month's categories belong on this tab. Each wants its own small design.
+
+## Ujjivan reader rebuilt from the first real statement
+
+**Decision.** The Ujjivan reader was thrown away and rewritten against a real statement rather than patched, and the bank is now recognised by its IFSC code (`UJVN0…`) plus its own column header and a two-date row, not by its name.
+
+**Why.** The old reader assumed Date, Ref No, Description, Debit, Credit, Balance on one line (a guess, recorded as synthetic-only). The real file has none of that: no bank name in the text at all, two dates per row, narrations wrapped over several lines, one unlabelled amount per row and Indian digit grouping. Detection by name would have rejected every real statement.
+
+**Direction of money.** Because only one amount is printed, the side comes from the running balance, starting from the opening balance printed in the statement's own summary; if a row's balance does not add up exactly (a missing row), the narration's own `UPI/DR`, `UPI/CR` or `NACH_DR` marker decides. Both agreed on every row of the real file.
+
+**Verified.** Parsed counts, debit and credit totals and the closing balance all equal the statement's own printed summary (figures not recorded here: it is the user's real money and this repository is public), with the whole suite green (265 unit tests). Joining wrapped narration uses a width heuristic measured on this one file (mid-word wraps were 38-40 characters, wraps at a space 24-29; one statement only); it only affects the displayed text, never the amounts or the side.
+
+**Privacy.** The real PDF holds a name, address, phone and account number and is never committed; the sample and tests use invented values in the same layout.
+

@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 
 /**
  * Shared low-level helpers for the per-bank parsers - date/amount parsing and
- * the common "date, ref, description, debit, credit, balance" row shape most
+ * the "date, ref, description, debit, credit, balance" row shape some
  * of these statements share, kept in one place instead of tripled across
  * every StatementParser implementation.
  */
@@ -63,8 +63,8 @@ final class StatementParsingSupport {
 
     /**
      * Parses every line matching rowPattern as (date, ref, description, debit,
-     * credit, balance) - the shape Axis Bank, BOB, Ujjivan and Paytm Wallet all
-     * happen to share. A parser with a genuinely different column order (HDFC,
+     * credit, balance) - the shape Axis Bank and Paytm Wallet share (BOB and Ujjivan turned out,
+     * against real statements, to have their own layouts and parse themselves). A parser with a genuinely different column order (HDFC,
      * SBI) still parses its own lines directly rather than forcing this shape.
      */
     static ParsedStatement parseSixColumnRows(String extractedText, String bankName, Pattern rowPattern, DateTimeFormatter dateFormat) {

@@ -78,10 +78,13 @@ export const BANKS: BankGuide[] = [
     pageTitle: 'Import an Ujjivan Small Finance Bank statement',
     summary:
       'Upload your Ujjivan Small Finance Bank account statement as a PDF. Spendwise reads the rows, you check them, and they are added to your accounts.',
-    columns: ['Date', 'Ref No', 'Description', 'Debit', 'Credit', 'Balance'],
-    layoutNote: 'Ujjivan statements put one transaction on each line, with the date written day-month-year (for example 05-10-2026).',
+    columns: ['Transaction date', 'Value date', 'Particular', 'Debit', 'Credit', 'Balance'],
+    layoutNote:
+      'Ujjivan statements show two dates for each transaction (transaction and value date, written day-month-year, for example 05-10-2026), then a narration that often wraps over two or three lines, then the amount and the running balance. The column headings repeat on every page.',
     goodToKnow: [
-      'Debits are read as money out and credits as money in.',
+      'The PDF prints only one amount per row, so Spendwise works out whether it was money in or out by comparing the running balance with the one before it, starting from the opening balance in the statement\u2019s own summary. Check the rows on the review screen.',
+      'The Ujjivan name does not appear as text in the PDF (the logo is a picture), so Spendwise recognises the statement by its layout and the bank\u2019s IFSC code.',
+      'UPI narrations are shown by the payee name the bank prints, which the bank sometimes cuts short. The UPI reference is kept, so the same payment is spotted if it also appears in a Paytm or other bank statement.',
       'Nothing is added until you review the rows and confirm.',
     ],
   },

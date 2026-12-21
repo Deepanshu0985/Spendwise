@@ -220,7 +220,7 @@ DigitalOcean remains the actual V1 production target once beta-ready — see `DE
 
 ## Phase 8 — Dogfood Statements
 
-**Status: complete** except real-statement checks for Ujjivan/Axis, which the user deferred until they have such statements.
+**Status: complete** except a real-statement check for Axis, which the user deferred until they have such a statement (Ujjivan was done later, see "Ujjivan statement reader").
 
 **Done:**
 - [x] Real Paytm statements (two) and a real Bank of Baroda statement imported and working live; they exposed and fixed about six real bugs (Paytm layout and amount lines, BOB layout, bank-name detection collisions in both directions, wrapped narration, a stuck failed upload)
@@ -231,7 +231,7 @@ DigitalOcean remains the actual V1 production target once beta-ready — see `DE
 - [x] Paytm rows are assigned to the account they were paid from: printed label kept per row, "Paid from" mapping on the review screen, remembered per user (`source_account_rules`, V17), used by duplicate detection and confirm; verified with the real 3-5 Oct statement in a browser
 
 **Left:**
-- [ ] Real statements for Ujjivan and Axis (and HDFC/SBI if they are ever needed): deferred by the user until such statements exist; until verified on a real file, each parser is synthetic-only (tracked in `adding-a-bank.md`)
+- [ ] A real statement for Axis (and HDFC/SBI if they are ever needed): deferred by the user until such statements exist; until verified on a real file, each parser is synthetic-only (tracked in `adding-a-bank.md`)
 
 
 ## Phase 9 — Recurring Detection
@@ -482,3 +482,18 @@ Built in slices, each committed on its own. Checklist (from `development-roadmap
 - [ ] The assistant panel, Accounts page (reads the shared reference data) and the statement review screen are not cached
 - [ ] Pages still fetch on the server side as before: the dashboard makes five calls at once, which on the free instance's small CPU is slow when warm too; measuring real endpoint times on staging is the next step if it still feels slow
 
+## Ujjivan statement reader
+
+**Found:** the first real Ujjivan statement (a savings account PDF, about three weeks, 15 rows) showed the earlier reader, written from a guess, could not read it at all: the bank's name is not in the extracted text (logo and footer are images), every row has two dates and a narration that wraps over up to three lines, there is a single amount column with no debit/credit marker, and amounts use Indian digit grouping (lakhs, e.g. 1,07,250.00).
+
+**Done:**
+- [x] `UjjivanStatementParser` rewritten against the real layout: recognised by Ujjivan's column header, a two-date row and the bank's IFSC (`UJVN0…`) or name; reads wrapped narrations, joining the pieces with or without a space by how full the wrapped line was; works out debit or credit from the running balance starting at the opening balance in the statement's own summary, with the narration's `UPI/DR`, `UPI/CR`, `NACH_DR` marker as the backup; takes the period from the statement header; keeps the UPI reference so the same payment matches a Paytm or other bank statement
+- [x] `UjjivanDescriptionCleaner`: UPI rows show the payee name the bank prints (a known brand by its proper name), auto-debits show the payee without the date
+- [x] Checked on the real file: 15 rows with the debit count, credit count, both totals and the closing balance all equal to the statement's own printed summary, and the period equal to the one in its header; detected as Ujjivan in either parser order
+- [x] The committed sample (`samples/UJJIVAN.txt`) and unit tests use invented names, numbers and amounts in the real layout; the real PDF is never committed
+- [x] The public Ujjivan page and `adding-a-bank.md` now describe the real layout and mark Ujjivan as verified on a real statement
+
+**Left:**
+- [ ] Only one real Ujjivan statement (savings account, one month, no multi-page narration split across a page break): a statement where a single transaction runs over a page break has not been seen
+- [ ] The reader skips a row whose amounts it cannot find rather than guessing; nothing yet compares the parsed totals with the statement's own summary and warns if they differ
+- [ ] Truncated payee names (the bank cuts them short) are shown as printed

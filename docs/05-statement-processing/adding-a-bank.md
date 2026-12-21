@@ -49,6 +49,6 @@ and check the row count and totals against the totals the statement itself print
 | `BOB` | Bank of Baroda (net-banking export) | Yes |
 | `BOB_WORLD` | Bank of Baroda (bob World mobile app) | Yes |
 | `AXIS_BANK` | Axis Bank | Not yet (synthetic only) |
-| `UJJIVAN` | Ujjivan Small Finance Bank | Not yet (synthetic only) |
+| `UJJIVAN` | Ujjivan Small Finance Bank | Yes |
 | `HDFC_BANK` | HDFC Bank | Not yet (synthetic only) |
 | `SBI` | State Bank of India | Not yet (synthetic only) |
